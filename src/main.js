@@ -7,6 +7,10 @@ import '@fontsource/ibm-plex-sans/latin-600.css';
 import '@fontsource/ibm-plex-mono/latin-400.css';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import './interface.css';
+import { createSoundscape } from './audio.js';
+import { placeWorldLabel } from './labels.js';
+import { getMissionBeat, getDebriefInsight } from './story.js';
+import { INTEL_REVIEWED, INTEL_SOURCES, THREAT_INTEL, PRODUCT_ROLES, GAME_METAPHOR } from './intel.js';
 import { createDatacenter } from './datacenter.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -20,7 +24,7 @@ import {
 } from './visuals.js';
 import {
   FINAL_WAVE, STARTING_BUDGET, SCU_SHOT_COST, MAX_BARRIER, DIFFICULTIES,
-  ASSET_DEFINITIONS, ROLES, THREATS, TRAINING_GOAL, getTrainingInstruction, getTargetInfo,
+  ASSET_DEFINITIONS, ROLES, THREATS, TRAINING_GOAL, getTrainingInstruction, getTargetInfo, getSuggestedSupportTarget,
   createGame, startGame, startTraining, tickGame, useAbility, useSwarm,
   issueMove, selectThreat, inspectThreat, clearThreatMark, selectAsset, togglePause, moveActor,
 } from './game.js';
@@ -36,6 +40,7 @@ const counters = {
   boss: 'Onyx coordinates reinforcements and accelerates below half health. Bring your Red swarm and keep support ready.',
 };
 const canvas = $('world');
+const sound = createSoundscape();
 canvas.dataset.renderState = 'loading';
 function reportSceneFailure(message, error) {
   if (canvas.dataset.renderState === 'error') return;
@@ -60,7 +65,7 @@ try {
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.2;
+renderer.toneMappingExposure = 1.05;
 canvas.addEventListener('webglcontextlost', (event) => {
   event.preventDefault();
   reportSceneFailure('The graphics context was lost. Reload the page to restart Caldova SOC.', new Error('WebGL context lost'));
@@ -82,7 +87,7 @@ if (hdrSupported) {
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 0 });
   composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.23, 0.4, 1.3));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.18, 0.4, 1.5));
   composer.addPass(new OutputPass());
 } else {
   console.warn('HDR color buffers are unavailable. Caldova SOC is using standard lighting without bloom.');
@@ -108,10 +113,10 @@ const floorRing = (radius, color, parent = scene) => {
 const hero = createAgentVisual('red', true);
 hero.traverse((child) => { child.userData.assetId = 'player'; });
 scene.add(hero);
-const heroRing = floorRing(0.72, ROLES.red.color);
-const selectionRing = floorRing(1, 0x9dffb8);
+const heroRing = floorRing(0.88, 0x62ddf3);
+const selectionRing = floorRing(1, 0xffcc7b);
 selectionRing.visible = false;
-const routeRing = floorRing(0.55, 0x9dffb8);
+const routeRing = floorRing(0.55, 0x62ddf3);
 routeRing.visible = false;
 const trainingRing = floorRing(0.9, 0x76b9ff);
 trainingRing.position.set(TRAINING_GOAL.x, 0.07, TRAINING_GOAL.z);
@@ -129,11 +134,12 @@ const barriers = ['player', 'core', 'identity', 'app'].map((id) => {
   return { id, object, material, impact: 0 };
 });
 const enemyViews = new Map();
+const enemyIntents = new Map();
 const allyViews = new Map();
 const enemyLabels = new Map();
 const threatButtons = new Map();
 const combatEffects = createCombatEffects(scene, reducedMotion);
-const routeDots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.045, 5, 4), new THREE.MeshBasicMaterial({ color: 0x9dffb8, toneMapped: false }), 96);
+const routeDots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.045, 5, 4), new THREE.MeshBasicMaterial({ color: 0x62ddf3, toneMapped: false }), 96);
 routeDots.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 routeDots.frustumCulled = false;
 routeDots.count = 0;
@@ -144,7 +150,6 @@ const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const keys = new Set();
 let game = createGame();
 let titleOpen = true;
-let pendingSupport = null;
 let dirty = true;
 let lastTime = null;
 let lastUiTime = 0;
@@ -153,10 +158,12 @@ let noticeTime = 0;
 let visualTime = 0;
 let previousKills = 0;
 let openingAnnounced = false;
+let cameraTrauma = 0;
+let previousBeat = '';
 
 function resize() {
   const aspect = window.innerWidth / window.innerHeight;
-  resizeIsometricCamera(camera, aspect, titleOpen ? 10.5 : zoomSize);
+  resizeIsometricCamera(camera, aspect, titleOpen ? 8.5 : zoomSize);
   renderer.setSize(window.innerWidth, window.innerHeight);
   if (composer) composer.setSize(window.innerWidth, window.innerHeight);
 }
@@ -183,10 +190,6 @@ function showNotice(text, duration = 4) {
 }
 
 function chooseThreat(id) {
-  if (pendingSupport) {
-    showNotice('Choose an asset or Kadji for that support order.');
-    return;
-  }
   const inspecting = game.status === 'paused';
   if (!(inspecting ? inspectThreat(game, id) : selectThreat(game, id))) {
     showNotice('That threat is already contained. Choose another target.');
@@ -194,17 +197,14 @@ function chooseThreat(id) {
   }
   dirty = true;
   if (inspecting) openIntel();
-  else showNotice('MARKED / RED FOCUS', 1.5);
+  else sound.cue('mark');
 }
 
 function chooseAsset(id) {
-  selectAsset(game, id);
+  if (game.status !== 'paused' && game.selectedAssetId === id) game.selectedAssetId = null;
+  else selectAsset(game, id);
   dirty = true;
-  if (pendingSupport) {
-    const role = pendingSupport;
-    pendingSupport = null;
-    command(role);
-  } else if (game.status === 'paused') openIntel();
+  if (game.status === 'paused') openIntel();
 }
 
 function createThreatControls(enemy) {
@@ -216,13 +216,13 @@ function createThreatControls(enemy) {
   label.dataset.enemyId = String(enemy.id);
   label.style.setProperty('--threat-color', color);
   const name = document.createElement('strong');
-  name.textContent = enemy.trainingDummy ? 'PRACTICE TARGET' : definition.name;
+  name.textContent = enemy.trainingDummy ? 'PRACTICE TARGET' : THREAT_INTEL[enemy.type].label;
   const meter = document.createElement('span');
   meter.className = 'meter';
   meter.append(document.createElement('i'));
   const technique = document.createElement('span');
   technique.className = 'technique-tag';
-  technique.textContent = enemy.type === 'boss' ? 'G0138 / FICTIONAL PROXY' : `${definition.ttp} / ${definition.difficulty}`;
+  technique.textContent = enemy.type === 'boss' ? 'G0138 / game proxy' : definition.ttp;
   label.append(name, technique, meter);
   label.title = 'Click to mark. Pause first to inspect without committing.';
   label.addEventListener('click', () => chooseThreat(enemy.id));
@@ -246,6 +246,13 @@ function syncActors(dt = 0) {
     if (game.status !== 'ready') combatEffects.hit({ x: view.position.x, y: 1.2, z: view.position.z }, THREATS[view.userData.type].color, true);
     removeView(view);
     enemyViews.delete(id);
+    const intent = enemyIntents.get(id);
+    scene.remove(intent.line, intent.ring);
+    intent.line.geometry.dispose();
+    intent.line.material.dispose();
+    intent.ring.geometry.dispose();
+    intent.ring.material.dispose();
+    enemyIntents.delete(id);
     enemyLabels.get(id).remove();
     threatButtons.get(id).remove();
     enemyLabels.delete(id);
@@ -255,10 +262,33 @@ function syncActors(dt = 0) {
     if (!enemyViews.has(enemy.id)) {
       enemyViews.set(enemy.id, createEnemy(enemy));
       createThreatControls(enemy);
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(6), 3));
+      const line = new THREE.Line(geometry, new THREE.LineBasicMaterial({
+        color: THREATS[enemy.type].color, transparent: true, opacity: 0.4, depthWrite: false,
+      }));
+      line.frustumCulled = false;
+      const ring = floorRing(1, THREATS[enemy.type].color);
+      scene.add(line);
+      enemyIntents.set(enemy.id, { line, ring });
     }
     const group = enemyViews.get(enemy.id);
     group.position.set(enemy.x, reducedMotion ? 0.15 : 0.15 + Math.sin(visualTime * 2 + enemy.phase) * 0.1, enemy.z);
-    group.rotation.y = Math.atan2(game.player.x - enemy.x, game.player.z - enemy.z);
+    const destination = enemy.targetId ? getTargetInfo(game, enemy.targetId) : game.player;
+    group.rotation.y = Math.atan2(destination.x - enemy.x, destination.z - enemy.z);
+    const intent = enemyIntents.get(enemy.id);
+    intent.line.visible = intent.ring.visible = Boolean(enemy.attacking && enemy.targetId);
+    if (intent.line.visible) {
+      const points = intent.line.geometry.attributes.position;
+      points.setXYZ(0, enemy.x, 0.16, enemy.z);
+      points.setXYZ(1, destination.x, 0.16, destination.z);
+      points.needsUpdate = true;
+      const charge = 1 - Math.min(1, enemy.attackTimer / Math.max(THREATS[enemy.type].interval, DIFFICULTIES[game.difficulty].windup));
+      intent.line.material.opacity = 0.12 + charge * 0.5;
+      intent.ring.position.set(destination.x, 0.09, destination.z);
+      intent.ring.scale.setScalar(destination.radius + 0.5);
+      intent.ring.material.opacity = 0.2 + charge * 0.6;
+    }
     if (enemy.health < group.userData.lastHealth) {
       group.userData.hit = 1;
       combatEffects.hit({ x: enemy.x, y: 1.2, z: enemy.z }, THREATS[enemy.type].color);
@@ -349,58 +379,57 @@ function projectLabel(element, position) {
 function updateWorldLabels() {
   const inField = !titleOpen && ['running', 'paused'].includes(game.status);
   const priority = (enemy) => enemy.id === game.focusTargetId ? 3 : enemy.id === game.selectedEnemyId ? 2 : enemy.attacking ? 1 : 0;
-  const tracked = new Set([...game.enemies]
-    .sort((a, b) => priority(b) - priority(a) || Math.hypot(a.x - game.player.x, a.z - game.player.z) - Math.hypot(b.x - game.player.x, b.z - game.player.z))
-    .slice(0, 4).map((enemy) => enemy.id));
-  const edgeTop = Math.max(220, $('zoom-in').parentElement.getBoundingClientRect().bottom + 80);
-  const edgeBottom = Math.max(edgeTop, window.innerHeight - 160);
-  const placements = [];
+  const ordered = [...game.enemies].sort((a, b) => priority(b) - priority(a) || Math.hypot(a.x - game.player.x, a.z - game.player.z) - Math.hypot(b.x - game.player.x, b.z - game.player.z));
+  const tracked = new Set(ordered.slice(0, 4).map((enemy) => enemy.id));
+  const occupied = [...document.querySelectorAll('[data-hud-surface]')].map((element) => {
+    const rect = element.getBoundingClientRect();
+    return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+  }).filter((rect) => rect.width > 0 && rect.height > 0);
   $('hero-label').hidden = !inField;
   $('training-marker').hidden = !(inField && game.mode === 'training' && game.trainingStep === 0);
   $('move-marker').hidden = !(inField && game.moveTarget);
-  if (inField) projectLabel($('hero-label'), new THREE.Vector3(game.player.x, 2.5, game.player.z));
+  if (inField) projectLabel($('hero-label'), new THREE.Vector3(game.player.x, 3.2, game.player.z));
   if (!$('training-marker').hidden) projectLabel($('training-marker'), new THREE.Vector3(TRAINING_GOAL.x, 0.7, TRAINING_GOAL.z));
   if (!$('move-marker').hidden) projectLabel($('move-marker'), new THREE.Vector3(game.moveTarget.x, 0.3, game.moveTarget.z));
-  for (const enemy of game.enemies) {
+  for (const enemy of ordered) {
     const label = enemyLabels.get(enemy.id);
     const cluster = enemy.trainingDummy && ['pulse', 'swarm'].includes(enemy.practiceGroup)
       ? game.enemies.filter((entry) => entry.practiceGroup === enemy.practiceGroup)
       : [];
-    let name = cluster.length > 1 ? `${enemy.practiceGroup === 'pulse' ? 'PULSE CLUSTER' : 'SWARM TARGETS'} x${cluster.length}`
-      : enemy.trainingDummy ? 'PRACTICE TARGET' : THREATS[enemy.type].name;
+    const name = cluster.length > 1 ? `${enemy.practiceGroup === 'pulse' ? 'PULSE CLUSTER' : 'SWARM TARGETS'} x${cluster.length}`
+      : enemy.trainingDummy ? 'PRACTICE TARGET' : THREAT_INTEL[enemy.type].label;
     if (cluster.length > 1 && enemy !== cluster[Math.floor(cluster.length / 2)]) { label.hidden = true; continue; }
     if (!inField || (!enemy.trainingDummy && !tracked.has(enemy.id))) { label.hidden = true; continue; }
     const height = enemy.type === 'boss' ? 5.2 : enemy.type === 'swarm' ? 1.8 : 2.6;
     const point = new THREE.Vector3(enemy.x, height, enemy.z);
     projectLabel(label, point);
-    if (!enemy.trainingDummy) {
-      const x = parseFloat(label.style.left);
-      const y = parseFloat(label.style.top);
-      const safeX = THREE.MathUtils.clamp(x, 110, window.innerWidth - 110);
-      let safeY = THREE.MathUtils.clamp(y, edgeTop, edgeBottom);
-      const occupied = (candidate) => placements.some((other) => Math.abs(other.x - safeX) < 200 && Math.abs(other.y - candidate) < 80);
-      const startY = safeY;
-      for (let offset = 1; occupied(safeY) && offset <= 4; offset++) {
-        const below = startY + offset * 80;
-        const above = startY - offset * 80;
-        if (below <= edgeBottom && !occupied(below)) safeY = below;
-        else if (above >= edgeTop && !occupied(above)) safeY = above;
-      }
-      placements.push({ x: safeX, y: safeY });
-      const inbound = label.hidden || safeX !== x || safeY !== y;
-      label.classList.toggle('edge-indicator', inbound);
-      label.hidden = false;
-      label.style.left = `${safeX}px`;
-      label.style.top = `${safeY}px`;
-      if (inbound) name = `INBOUND / ${name}`;
-    }
     if (label.firstElementChild.textContent !== name) label.firstElementChild.textContent = name;
+    const outsideView = label.hidden;
+    label.hidden = false;
+    const dimensions = label.getBoundingClientRect();
+    const placement = placeWorldLabel(
+      { x: parseFloat(label.style.left), y: parseFloat(label.style.top) },
+      { width: dimensions.width, height: dimensions.height },
+      { width: window.innerWidth, height: window.innerHeight }, occupied,
+    );
+    label.hidden = placement.obscured;
+    label.classList.toggle('edge-indicator', outsideView || placement.displaced);
+    label.title = outsideView || placement.displaced ? 'Tracked beyond this view. Click to intercept; pause first to inspect.' : 'Click to mark. Pause first to inspect.';
+    label.style.left = `${placement.x + placement.width / 2}px`;
+    label.style.top = `${placement.y + placement.height}px`;
+    if (!placement.obscured) occupied.push(placement);
   }
 }
 
 function resetGame(next) {
   for (const group of [...enemyViews.values(), ...allyViews.values()]) removeView(group);
   enemyViews.clear(); allyViews.clear();
+  for (const intent of enemyIntents.values()) {
+    scene.remove(intent.line, intent.ring);
+    intent.line.geometry.dispose(); intent.line.material.dispose();
+    intent.ring.geometry.dispose(); intent.ring.material.dispose();
+  }
+  enemyIntents.clear();
   for (const label of enemyLabels.values()) label.remove();
   for (const button of threatButtons.values()) button.remove();
   enemyLabels.clear(); threatButtons.clear();
@@ -409,7 +438,8 @@ function resetGame(next) {
   for (const barrier of barriers) barrier.impact = 0;
   game = next;
   titleOpen = next.status === 'ready';
-  pendingSupport = null;
+  cameraTrauma = 0;
+  previousBeat = '';
   if ($('intel-dialog').open) $('intel-dialog').close();
   if ($('help-dialog').open) $('help-dialog').close();
   keys.clear();
@@ -426,7 +456,10 @@ function resetGame(next) {
 
 function deploy() {
   resetGame(startGame('red', $('difficulty').value));
-  showNotice('Keep all three assets online. Mark your first threat.', 4);
+  $('notice').textContent = '';
+  noticeTime = 0;
+  sound.setPaused(false);
+  sound.cue('chapter');
 }
 function train() {
   resetGame(startTraining());
@@ -435,14 +468,12 @@ function train() {
 }
 function pauseGame() {
   if (game.status === 'running') togglePause(game);
-  pendingSupport = null;
   keys.clear();
   dirty = true;
 }
 function toggleGamePause() {
   if (titleOpen) return;
   togglePause(game);
-  pendingSupport = null;
   keys.clear();
   dirty = true;
 }
@@ -470,6 +501,10 @@ function openHelp() {
   $('help-dialog').showModal();
 }
 
+function hasPulseTarget() {
+  return game.enemies.some((enemy) => Math.hypot(enemy.x - game.player.x, enemy.z - game.player.z) <= 14);
+}
+
 function command(role) {
   if (game.mode === 'training') {
     const unlocked = role === 'red'
@@ -477,19 +512,25 @@ function command(role) {
       : role === 'blue' ? game.trainingStep >= 2 : game.trainingStep >= 3;
     if (!unlocked) { showNotice('Blue will introduce that command shortly.'); return; }
   }
-  if (game.status === 'running' && role !== 'red' && !game.selectedAssetId && game.abilityCooldowns[role] === 0) {
-    pendingSupport = role;
-    showNotice(`Choose a destination for ${ROLES[role].name}.`, 3);
-    dirty = true;
+  if (role === 'red' && !hasPulseTarget()) {
+    showNotice('Move closer. Pulse hits nearby threats.');
     return;
   }
-  const destination = game.selectedAssetId;
-  if (!useAbility(game, role)) {
-    showNotice(game.status === 'paused' ? 'Resume time to execute team abilities.' : `${ROLES[role].name} is recharging. Watch its command card.`);
+  const destination = role === 'red' ? null : game.selectedAssetId ?? getSuggestedSupportTarget(game, role);
+  if (role === 'green' && getTargetInfo(game, destination).health >= 100) {
+    showNotice('No damage here. Your other systems may need Green.');
+    return;
+  }
+  if (!useAbility(game, role, destination)) {
+    showNotice(game.status === 'paused' ? 'Resume to act.' : `${ROLES[role].name} is recharging.`);
     return;
   }
   hero.userData.casting = 0.5;
-  if (role === 'red') combatEffects.pulse(game.player, ROLES.red.color);
+  if (role === 'red') {
+    combatEffects.pulse(game.player, ROLES.red.color);
+    sound.cue('pulse');
+    cameraTrauma = Math.max(cameraTrauma, 0.14);
+  }
   else {
     const asset = getTargetInfo(game, destination);
     combatEffects.pulse(asset, ROLES[role].color, asset.radius + 0.7);
@@ -497,9 +538,9 @@ function command(role) {
       from: { x: game.player.x, y: 1.4, z: game.player.z },
       to: { x: asset.x, y: 2, z: asset.z },
     }, ROLES.green.color, 'green');
+    sound.cue(role === 'blue' ? 'shield' : 'repair');
   }
-  pendingSupport = null;
-  showNotice(role === 'red' ? 'BREACH PULSE' : `${ROLES[role].name} / ${getTargetInfo(game, destination).name}`, 1.7);
+  showNotice(role === 'red' ? 'PULSE' : `${role === 'blue' ? 'SHIELDED' : 'RESTORED'} / ${getTargetInfo(game, destination).name}`, 1.5);
   dirty = true;
 }
 function swarm() {
@@ -511,11 +552,14 @@ function swarm() {
     showNotice(game.status === 'paused' ? 'Resume time to deploy reinforcements.' : game.swarmCooldown > 0 ? `Swarm recharges in ${Math.ceil(game.swarmCooldown)} seconds.` : 'Red needs at least $6 of simulated budget for SCUs.');
     return;
   }
-  showNotice('Red swarm deployed. 24 reinforcements are on your side.', 3);
+  sound.cue('swarm');
+  cameraTrauma = Math.max(cameraTrauma, 0.2);
+  showNotice('24 agents. Swarm deployed.', 2);
   dirty = true;
 }
 
-$('train').addEventListener('click', train);
+$('train').addEventListener('click', deploy);
+$('practice').addEventListener('click', train);
 $('deploy').addEventListener('click', deploy);
 $('deploy-from-training').addEventListener('click', deploy);
 $('restart').addEventListener('click', deploy);
@@ -538,6 +582,19 @@ $('blue-command').addEventListener('click', () => command('blue'));
 $('green-command').addEventListener('click', () => command('green'));
 $('swarm-command').addEventListener('click', swarm);
 $('auto-attack').addEventListener('click', () => { game.autoAttack = !game.autoAttack; dirty = true; });
+$('sound-toggle').addEventListener('click', async () => {
+  try {
+    await sound.setEnabled(!sound.enabled);
+    $('sound-toggle').setAttribute('aria-pressed', String(sound.enabled));
+    $('sound-toggle').textContent = sound.enabled ? 'Sound on' : 'Sound off';
+    sound.cue('mark');
+  } catch (error) {
+    console.error('Game audio could not start.', error);
+    showNotice('Sound is unavailable in this browser.');
+    $('sound-toggle').textContent = 'Sound unavailable';
+    $('sound-toggle').disabled = true;
+  }
+});
 $('training-marker').addEventListener('click', () => { issueMove(game, TRAINING_GOAL.x, TRAINING_GOAL.z); dirty = true; });
 for (const button of document.querySelectorAll('[data-asset]')) button.addEventListener('click', () => chooseAsset(button.dataset.asset));
 function zoom(delta) { zoomSize = THREE.MathUtils.clamp(zoomSize + delta, 10, 26); resize(); }
@@ -559,7 +616,6 @@ canvas.addEventListener('pointerdown', (event) => {
     return;
   }
   const point = pickRay.ray.intersectPlane(ground, new THREE.Vector3());
-  if (pendingSupport) { showNotice('Choose an asset or Kadji. Escape cancels targeting.'); return; }
   if (point) {
     if (!issueMove(game, point.x, point.z)) showNotice('No clear route there. Choose an aisle inside the amber boundary.');
     else combatEffects.move(point);
@@ -581,7 +637,6 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'KeyI' && !event.repeat) { openIntel(); return; }
   if (titleOpen) return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
-  if (event.code === 'Escape' && pendingSupport) { pendingSupport = null; dirty = true; return; }
   if (['Space', 'Escape', 'KeyP'].includes(event.code) && !event.repeat) { toggleGamePause(); return; }
   if (game.status !== 'running') return;
   keys.add(event.code);
@@ -601,8 +656,8 @@ function briefingTechnique(type) {
   for (const button of $('brief-threats').children) button.setAttribute('aria-pressed', String(button.dataset.type === type));
   $('brief-ttp').textContent = type === 'boss' ? 'G0138 / Actor profile' : `${threat.ttp} / ${threat.technique}`;
   $('brief-threat-title').textContent = threat.name;
-  $('brief-threat-copy').textContent = type === 'boss' ? 'Public reporting links Onyx Sleet to ARTEX and AI-assisted PDF lures. The game proxy is not a model of spearphishing.' : `Reported technique: ${threat.technique}.`;
-  $('brief-counter').textContent = `Game interpretation: ${counters[type]}`;
+  $('brief-threat-copy').textContent = THREAT_INTEL[type].fact;
+  $('brief-counter').textContent = THREAT_INTEL[type].lesson;
 }
 for (const [type, threat] of Object.entries(THREATS)) {
   const button = document.createElement('button');
@@ -611,22 +666,34 @@ for (const [type, threat] of Object.entries(THREATS)) {
   $('brief-threats').append(button);
 }
 briefingTechnique('boss');
+for (const source of INTEL_SOURCES) {
+  const link = document.createElement('a');
+  link.href = source.url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = `${source.title} / ${source.date}`;
+  $('intel-sources').append(link);
+}
+for (const [role, description] of PRODUCT_ROLES) {
+  const entry = document.createElement('p');
+  const label = document.createElement('strong');
+  label.textContent = `${role} / `;
+  entry.append(label, description);
+  $('product-roles').append(entry);
+}
+const metaphor = document.createElement('p');
+metaphor.className = 'fine-print';
+metaphor.textContent = `${GAME_METAPHOR} Intelligence reviewed ${INTEL_REVIEWED}.`;
+$('product-roles').append(metaphor);
 
 function updateInspector() {
   const enemy = game.enemies.find((entry) => entry.id === game.selectedEnemyId);
   const asset = game.selectedAssetId ? getTargetInfo(game, game.selectedAssetId) : null;
-  const facts = {
-    ttp: 'Active scanning probes reachable systems to learn about an attack surface.',
-    ioc: 'Password spraying tries a small set of passwords across many accounts.',
-    swarm: 'Public-facing application exploitation targets weaknesses in exposed software.',
-    shell: 'A web shell can provide persistent access through a server software component.',
-    boss: 'Onyx Sleet / Andariel is a threat actor, not a technique. Public reporting connects it to ARTEX and AI-assisted PDF lures.',
-  };
   if (enemy) {
     const definition = THREATS[enemy.type];
     $('inspect-ttp').textContent = enemy.type === 'boss' ? 'G0138 / Actor profile' : `${definition.ttp} / ${definition.difficulty} game threat`;
     $('inspect-title').textContent = definition.name;
-    $('inspect-fact').textContent = facts[enemy.type];
+    $('inspect-fact').textContent = THREAT_INTEL[enemy.type].fact;
     $('inspect-copy').textContent = `Game interpretation: ${definition.behavior.toLowerCase()}. ${Math.ceil(enemy.health)} health remaining.`;
     $('inspect-counter').textContent = counters[enemy.type];
   } else if (asset) {
@@ -640,9 +707,9 @@ function updateInspector() {
   } else {
     $('inspect-ttp').textContent = 'G0138 / Actor profile';
     $('inspect-title').textContent = 'Onyx Sleet';
-    $('inspect-fact').textContent = facts.boss;
+    $('inspect-fact').textContent = THREAT_INTEL.boss.fact;
     $('inspect-copy').textContent = 'The live operation uses a fictional proxy and four technique-inspired enemy types. Boss powers are game mechanics, not claims about spearphishing.';
-    $('inspect-counter').textContent = 'Mark with Red. Choose where Blue protects and Green repairs. Pause whenever you need to read the field.';
+    $('inspect-counter').textContent = 'Mark an intruder. Shield and Repair choose priorities; select an asset to override.';
   }
   $('focus-threat').hidden = !enemy;
   $('hold-red-intel').hidden = game.focusTargetId === null;
@@ -657,15 +724,13 @@ function updateUI() {
   document.body.classList.toggle('title-mode', titleOpen);
   document.body.classList.toggle('tactical-paused', game.status === 'paused');
   document.body.classList.toggle('training-active', game.mode === 'training');
-  document.body.classList.toggle('target-blue', pendingSupport === 'blue');
-  document.body.classList.toggle('target-green', pendingSupport === 'green');
   $('title-screen').hidden = !titleOpen;
   $('hud').hidden = !inField;
   $('result-screen').hidden = !terminal || titleOpen;
   $('pause-screen').hidden = game.status !== 'paused' || titleOpen || $('help-dialog').open || $('intel-dialog').open;
   $('mode-name').textContent = game.status === 'paused' ? 'Paused' : game.mode === 'training' ? 'Practice' : DIFFICULTIES[game.difficulty].name;
   $('wave-label').textContent = game.mode === 'training' ? 'CALDOVA SOC / PRACTICE' : `PHASE ${game.wave} / ${FINAL_WAVE}`;
-  $('wave-title').textContent = game.mode === 'training' ? 'Find your feet.' : game.nextWave > 0 ? 'Breathing room.' : ['Split the attack.', 'Hold the line.', 'Stop the proxy.'][Math.max(0, game.wave - 1)];
+  $('wave-title').textContent = game.mode === 'training' ? 'Find your feet.' : game.nextWave > 0 ? 'Link broken.' : ['Stolen trust.', 'A foothold.', 'The conductor.'][Math.max(0, game.wave - 1)];
   $('threat-count').textContent = game.mode === 'training' ? 'Safe. Self-paced. Pause anytime.' : game.nextWave > 0 ? `Next phase in ${Math.ceil(game.nextWave)}s` : 'Keep all three assets online.';
   $('mission-time').textContent = formatTime(game.time);
   const instruction = getTrainingInstruction(game);
@@ -678,9 +743,12 @@ function updateUI() {
   for (const role of Object.keys(ROLES)) {
     const remaining = game.abilityCooldowns[role];
     $(`${role}-command`).hidden = !learned[role];
-    $(`${role}-command`).classList.toggle('armed', pendingSupport === role);
-    $(`${role}-cooldown`).textContent = remaining > 0 ? `${Math.ceil(remaining)}s` : role === 'red' ? 'Ready' : pendingSupport === role ? 'Pick target' : game.selectedAssetId ? `to ${shortName[game.selectedAssetId]}` : 'Pick target';
-    $(`${role}-command`).disabled = game.status !== 'running' || remaining > 0;
+    const destination = role === 'red' ? null : game.selectedAssetId ?? getSuggestedSupportTarget(game, role);
+    const healthy = role === 'green' && getTargetInfo(game, destination).health >= 100;
+    const distant = role === 'red' && !hasPulseTarget();
+    $(`${role}-cooldown`).textContent = remaining > 0 ? `${Math.ceil(remaining)}s` : healthy ? 'Healthy' : distant ? 'Close in' : role === 'red' ? 'Ready' : shortName[destination];
+    $(`${role}-command`).disabled = game.status !== 'running' || remaining > 0 || healthy || distant;
+    if (role !== 'red') $(`${role}-command`).title = `${role === 'blue' ? 'Shield' : 'Repair'} ${shortName[destination]}. Select an asset to override.`;
   }
   for (const asset of [{ id: 'core', health: game.core }, ...game.assets]) {
     $(`${asset.id}-value`).textContent = `${Math.ceil(asset.health)}%`;
@@ -709,29 +777,41 @@ function updateUI() {
   $('weapon-state').textContent = game.budget < 6 ? 'No SCUs' : 'Cooling';
   $('heat-meter').style.width = `${game.heat}%`;
   $('pause').firstChild.textContent = game.status === 'paused' ? 'Resume ' : 'Pause ';
-  $('hero-action').textContent = pendingSupport ? `Choose where ${ROLES[pendingSupport].name} acts` : game.movePath.length ? 'Moving' : game.focusTargetId !== null ? 'Red focus' : 'Mark a threat';
-  $('hold-red').hidden = game.focusTargetId === null || pendingSupport !== null;
+  $('hero-action').textContent = game.movePath.length ? 'Moving' : game.focusTargetId !== null ? 'Red focus' : 'Click an intruder';
+  $('hold-red').hidden = game.focusTargetId === null;
   $('training-panel').hidden = !inField || game.mode !== 'training' || game.status === 'paused';
   $('training-title').textContent = instruction.title;
-  $('training-copy').textContent = pendingSupport
-    ? game.mode === 'training' && pendingSupport === 'blue' && game.trainingStep === 2 ? 'Choose Identity. That is where the volley is going.'
-      : 'Click the destination. Escape cancels targeting.'
-    : instruction.text;
+  $('training-copy').textContent = instruction.text;
   $('training-step-count').textContent = game.trainingStep < 6 ? `${game.trainingStep + 1} / 6` : 'COMPLETE';
   $('deploy-from-training').hidden = game.trainingStep !== 6;
+  $('story-panel').hidden = !inField || game.mode === 'training' || game.status === 'paused' || $('intel-dialog').open || $('help-dialog').open;
+  if (!$('story-panel').hidden) {
+    const beat = getMissionBeat(game);
+    $('story-panel').dataset.speaker = beat.speaker.toLowerCase();
+    $('story-panel').dataset.beat = beat.id;
+    $('story-speaker').textContent = beat.speaker;
+    $('story-title').textContent = beat.title;
+    $('story-line').textContent = beat.line;
+    $('story-hint').textContent = beat.hint;
+    if (beat.id !== previousBeat) {
+      if (previousBeat) sound.cue('chapter');
+      previousBeat = beat.id;
+    }
+  }
   updateInspector();
   dirty = false;
 }
 
 function renderDebrief() {
   const won = game.status === 'won';
+  $('result-insight').textContent = getDebriefInsight(game);
   const compromised = game.assets.find((asset) => asset.health <= 0);
   $('result-label').textContent = won ? 'PLAYBOOK COMPLETE / CALDOVA SOC' : 'DEBRIEF / EVERY RESPONSE IS A LESSON';
   $('result-title').textContent = won ? 'CALDOVA IS SECURE.' : 'REGROUP. ADAPT. RETURN.';
   $('result-description').textContent = won
-    ? 'Kadji, the simulated Onyx Sleet proxy is contained. You led the response and kept Caldova online. Here is what each team actually contributed.'
-    : compromised ? `${compromised.name} was compromised. Try prioritizing that asset with Blue and Green, then focus Red on its attacker. Guided mode and the training bay are always available.`
-      : game.core <= 0 ? 'The core was compromised. Use the isometric view to spot pressure, pause to inspect, and coordinate your support teams.' : 'The simulated budget ran out. Pause to choose targets, use support recovery, and make your SCUs count.';
+    ? 'The chain is broken. Caldova stays online. That was your call, Kadji.'
+    : compromised ? `${compromised.name} fell. Shield it early; cut off its attacker.`
+      : game.core <= 0 ? 'The core fell. Pause, protect it, and break the next attack path.' : 'Your budget ran out. Call Green on Kadji and make your shots count.';
   $('result-red').textContent = `${game.stats.playerKills} YOU / ${game.stats.teamKills} TEAM`;
   $('result-blue').textContent = `${Math.round(game.stats.shielded)} POINTS`;
   $('result-green').textContent = game.stats.repaired > 0 ? `${Math.round(game.stats.repaired)} POINTS` : currency.format(game.stats.greenBudgetRecovered);
@@ -755,6 +835,7 @@ function frame(now) {
   const dt = getFrameDelta(now, lastTime);
   lastTime = now;
   const visualDt = game.status === 'paused' ? 0 : dt;
+  sound.setPaused(game.status === 'paused' || document.hidden);
   if (!reducedMotion) visualTime += visualDt;
   if (game.status === 'running' && !titleOpen) {
     const forward = Number(keys.has('KeyW') || keys.has('ArrowUp')) - Number(keys.has('KeyX') || keys.has('ArrowDown'));
@@ -767,14 +848,21 @@ function frame(now) {
       moveActor(game.player, dx, dz);
       game.player.yaw = Math.atan2(dx, dz);
     }
+    const budgetBefore = game.budget;
     tickGame(game, dt);
     if (game.mode === 'mission' && game.wave === 1 && game.spawnedThisWave >= 2 && !openingAnnounced) {
       openingAnnounced = true;
-      showNotice('Identity and Apps. Mark one; shield the other.', 5);
+      sound.cue('chapter');
     } else if (game.mode === 'mission' && game.kills > previousKills) {
       showNotice(game.kills - previousKills > 1 ? 'CLUSTER CONTAINED' : 'THREAT CONTAINED', 1.5);
     }
     previousKills = game.kills;
+    if (game.playerShots.length) sound.cue('shot');
+    if (game.shieldEvents.length) sound.cue('shield');
+    if (game.budget < budgetBefore && game.budgetEvents[0]?.reason === 'Hit') {
+      sound.cue('hit');
+      cameraTrauma = Math.max(cameraTrauma, 0.12);
+    }
     for (const action of game.playerShots) combatEffects.shot(action, 0xffa696);
     for (const action of game.swarmActions) combatEffects.shot(action, ROLES[action.role].color, action.role);
     for (const action of game.threatActions) combatEffects.shot(action, THREATS[action.type].color);
@@ -786,7 +874,9 @@ function frame(now) {
       ? new THREE.Vector3(0, 0, -4)
       : new THREE.Vector3(game.player.x * 0.5, 0, game.player.z * 0.5);
   cameraTarget.lerp(desired, reducedMotion ? 1 : 1 - Math.exp(-visualDt * 4));
-  positionIsometricCamera(camera, cameraTarget);
+  cameraTrauma = Math.max(0, cameraTrauma - visualDt * 0.6);
+  const shotOffset = reducedMotion ? new THREE.Vector3() : new THREE.Vector3(Math.sin(visualTime * 78) * cameraTrauma, 0, Math.cos(visualTime * 64) * cameraTrauma);
+  positionIsometricCamera(camera, cameraTarget.clone().add(shotOffset));
   environment.update(visualTime, reducedMotion ? 0 : visualDt, game.assets, game.core, game);
   environment.revealHero(camera, hero.position, visualDt);
   combatEffects.update(visualDt);
@@ -796,6 +886,7 @@ function frame(now) {
     if (noticeTime === 0) $('notice').textContent = '';
   }
   if (game.status !== previousStatus && ['won', 'lost'].includes(game.status)) {
+    sound.cue(game.status === 'won' ? 'win' : 'lose');
     renderDebrief();
     dirty = true;
   }
@@ -814,6 +905,7 @@ function frame(now) {
     $('scene-loading').hidden = true;
     $('train').disabled = false;
     $('deploy').disabled = false;
+    $('practice').disabled = false;
   }
   requestAnimationFrame(frame);
 }

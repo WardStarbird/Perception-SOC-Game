@@ -9,17 +9,17 @@ export const SWARM_COOLDOWN = 30;
 export const MAX_BARRIER = 100;
 export const PLAYBOOK_TEAM_SIZE = 4;
 export const DIFFICULTIES = {
-  guided: { name: 'Guided', spawnInterval: 8, maxHostiles: 4, damage: 0.35, speed: 0.75, windup: 2.5, intermission: 10, reinforcementInterval: 14, opening: 4 },
+  guided: { name: 'Guided', spawnInterval: 8, maxHostiles: 4, damage: 0.35, speed: 0.75, windup: 2.5, intermission: 10, reinforcementInterval: 14, opening: 2 },
   challenge: { name: 'Challenge', spawnInterval: 0.75, maxHostiles: 12, damage: 1, speed: 1, windup: 0.8, intermission: 4, reinforcementInterval: 6, opening: 0 },
 };
 export const TRAINING_GOAL = { x: 4.5, z: 10 };
 export const TRAINING_STEPS = [
   { title: 'Your move, Kadji.', text: 'Click the floor beacon to move.' },
-  { title: 'Mark the scout.', text: 'Click the scout. Red follows your mark.' },
-  { title: 'Identity is next.', text: 'Select Identity, then press 2. Watch Blue block the volley.' },
-  { title: 'Green can fix that.', text: 'Public Apps is damaged. Select it, then press 3.' },
-  { title: 'Call in your swarm.', text: 'Press S. Let your reinforcements clear the practice targets.' },
-  { title: 'Take a breath.', text: 'Space pauses. Click the scout to inspect it, then resume.' },
+  { title: 'Mark the scout.', text: 'Click the target. Red moves and fires.' },
+  { title: 'Identity is next.', text: 'Click Shield. Watch Identity.' },
+  { title: 'Green can fix that.', text: 'Click Repair to restore the public app.' },
+  { title: 'Call in your swarm.', text: 'Click Swarm. Your agents clear the room.' },
+  { title: 'Take a breath.', text: 'Pause. Click the scout. Resume.' },
   { title: "You're ready.", text: 'Deploy the playbook. Keep Caldova online.' },
 ];
 const BUDGET_PER_DAMAGE = 100;
@@ -37,17 +37,17 @@ export const ASSET_DEFINITIONS = [
 ];
 
 export const ROLES = {
-  red: { name: 'RED', ability: 'BREACH PULSE', color: '#ff6b68', damage: 29, cooldown: 14, description: 'Breach Pulse / High-output carbine. Erase nearby threats with a radial burst.' },
-  blue: { name: 'BLUE', ability: 'AEGIS FIELD', color: '#65baff', damage: 24, cooldown: 16, description: 'Shield one chosen destination for eight seconds.' },
-  green: { name: 'GREEN', ability: 'RESTORE PROTOCOL', color: '#7ef4bb', damage: 25, cooldown: 18, description: 'Repair one chosen asset, or recover Kadji\'s health budget.' },
+  red: { name: 'RED', ability: 'BREACH PULSE', color: '#ff887d', damage: 29, cooldown: 14, description: 'Breach Pulse / High-output carbine. Erase nearby threats with a radial burst.' },
+  blue: { name: 'BLUE', ability: 'AEGIS FIELD', color: '#62ddf3', damage: 24, cooldown: 16, description: 'Shield one chosen destination for eight seconds.' },
+  green: { name: 'GREEN', ability: 'RESTORE PROTOCOL', color: '#8de0ae', damage: 25, cooldown: 18, description: 'Repair one chosen asset, or recover Kadji\'s health budget.' },
 };
 
 export const THREATS = {
-  ttp: { name: 'ARTEX SCOUT', ttp: 'T1595', technique: 'Active Scanning', difficulty: 'LOW', behavior: 'Stand-off reconnaissance', health: 58, speed: 2.5, damage: 7, interval: 1, range: 7, score: 120, radius: 0.7, color: 0xff695b },
-  ioc: { name: 'CREDENTIAL SPRAYER', ttp: 'T1110.003', technique: 'Password Spraying', difficulty: 'ELEVATED', behavior: 'Three-hit bursts / targets identity', health: 88, speed: 1.65, damage: 10, interval: 2, range: 9, targetAsset: 'identity', score: 180, radius: 0.8, color: 0xffbc62 },
-  swarm: { name: 'ARTEX EXPLOITER', ttp: 'T1190', technique: 'Exploit Public-Facing Application', difficulty: 'HIGH', behavior: 'Fast assault / 20% shield penetration', health: 45, speed: 4.1, damage: 6, interval: 0.8, range: 0, penetration: 0.2, targetAsset: 'app', score: 120, radius: 0.5, color: 0xe784ff },
-  shell: { name: 'WEB SHELL ANCHOR', ttp: 'T1505.003', technique: 'Web Shell', difficulty: 'SEVERE', behavior: '40% armor / regenerates when unpressured', health: 170, speed: 1, damage: 9, interval: 1.4, range: 11, armor: 0.4, targetAsset: 'app', score: 420, radius: 0.9, color: 0xff8257 },
-  boss: { name: 'ONYX SLEET PROXY', ttp: 'T1566.001', technique: 'Spearphishing Attachment', actor: 'G0138', difficulty: 'CRITICAL', behavior: 'Fictional orchestrator / reinforcements and enrage', health: 900, speed: 1.25, damage: 16, interval: 1.2, range: 0, score: 2500, radius: 1.5, color: 0xc49bff },
+  ttp: { name: 'ARTEX SCOUT', ttp: 'T1595', technique: 'Active Scanning', difficulty: 'LOW', behavior: 'Stand-off reconnaissance', health: 58, speed: 2.5, damage: 7, interval: 1, range: 7, score: 120, radius: 0.7, color: 0xf04c9f },
+  ioc: { name: 'CREDENTIAL SPRAYER', ttp: 'T1110.003', technique: 'Password Spraying', difficulty: 'ELEVATED', behavior: 'Three-hit bursts / targets identity', health: 88, speed: 1.65, damage: 10, interval: 2, range: 9, targetAsset: 'identity', score: 180, radius: 0.8, color: 0xffb76b },
+  swarm: { name: 'ARTEX EXPLOITER', ttp: 'T1190', technique: 'Exploit Public-Facing Application', difficulty: 'HIGH', behavior: 'Fast assault / 20% shield penetration', health: 45, speed: 4.1, damage: 6, interval: 0.8, range: 0, penetration: 0.2, targetAsset: 'app', score: 120, radius: 0.5, color: 0xce7dff },
+  shell: { name: 'WEB SHELL ANCHOR', ttp: 'T1505.003', technique: 'Web Shell', difficulty: 'SEVERE', behavior: '40% armor / regenerates when unpressured', health: 170, speed: 1, damage: 9, interval: 1.4, range: 11, armor: 0.4, targetAsset: 'app', score: 420, radius: 0.9, color: 0xf06c98 },
+  boss: { name: 'ONYX SLEET PROXY', ttp: 'T1566.001', technique: 'Spearphishing Attachment', actor: 'G0138', difficulty: 'CRITICAL', behavior: 'Fictional adaptive orchestrator / reinforcements and enrage', health: 900, speed: 1.25, damage: 16, interval: 1.2, range: 0, score: 2500, radius: 1.5, color: 0x9a8dff },
 };
 export const WAVE_NAMES = ['ARTEX RECONNAISSANCE', 'CONTAIN THE ATTACK CHAIN', 'CONFRONT ONYX SLEET'];
 
@@ -66,6 +66,7 @@ export function createGame(role = 'red') {
     heat: 0, overheated: false, fireCooldown: 0, abilityCooldowns: { red: 0, blue: 0, green: 0 },
     shields: Object.fromEntries(['player', 'core', 'identity', 'app'].map((id) => [id, { strength: 0, time: 0 }])),
     teamOrders: { blue: { targetId: null, time: 0 }, green: { targetId: null, time: 0 } },
+    adversary: { targetId: null, revision: 0, changedAt: 0, reason: 'find-opening' },
     allies: [], swarmRemaining: 0, swarmCooldown: 0,
     swarmActions: [], threatActions: [], playerShots: [], shieldEvents: [], nextAllyId: 1,
     movePath: [], moveTarget: null, selectedEnemyId: null, selectedAssetId: null, focusTargetId: null, chaseTargetId: null,
@@ -194,9 +195,30 @@ export function getTargetInfo(game, id) {
   return asset;
 }
 
+export function getSuggestedSupportTarget(game, role) {
+  if (!['blue', 'green'].includes(role)) throw new RangeError(`Unknown support team: ${role}`);
+  if (game.mode === 'training' && game.trainingStep === 2 && role === 'blue') return 'identity';
+  if (game.mode === 'training' && game.trainingStep === 3 && role === 'green') return 'app';
+  const priorities = ['identity', 'app', 'core', 'player'].map((id) => {
+    const target = getTargetInfo(game, id);
+    const shield = game.shields[id];
+    const pressure = game.enemies.reduce((total, enemy) => {
+      const destination = enemy.targetId ?? THREATS[enemy.type].targetAsset ?? 'core';
+      return total + (destination === id ? enemy.attacking ? 30 : 12 : 0);
+    }, 0);
+    const damage = 100 - target.health;
+    const score = role === 'blue'
+      ? pressure * 2 + damage * 0.6 - (shield.time > 0 ? shield.strength * 1.5 : 0)
+      : damage + (damage > 60 ? 100 : 0) + (damage > 0 ? pressure * 0.2 : 0);
+    return { id, score };
+  });
+  priorities.sort((a, b) => b.score - a.score);
+  return priorities[0].id;
+}
+
 export function getTrainingInstruction(game) {
   if (game.trainingStep === 1 && game.trainingCombatPhase === 'pulse') {
-    return { title: 'Break the cluster.', text: 'Three linked targets. Press E to hit them together.' };
+    return { title: 'Break the cluster.', text: 'Three linked targets. Click Pulse.' };
   }
   return TRAINING_STEPS[game.trainingStep];
 }
@@ -271,7 +293,7 @@ function spawnThreat(game, type) {
   const gates = [[offset, -21], [21, offset], [offset, 21], [-21, offset]];
   const definition = THREATS[type];
   const enemy = {
-    id, type, x: gates[gate][0], z: gates[gate][1], health: definition.health,
+    id, type, x: gates[gate][0], z: gates[gate][1], health: definition.health, spawnedAt: game.time,
     attackTimer: DIFFICULTIES[game.difficulty].windup, phase: id * 1.7, lastHitAt: game.time,
     reinforcementTimer: DIFFICULTIES[game.difficulty].reinforcementInterval, burst: 0,
   };
@@ -346,13 +368,14 @@ function repairIntegrity(game, object, key, amount) {
   game.stats.repaired += object[key] - before;
 }
 
-export function useAbility(game, role = game.role) {
+export function useAbility(game, role = game.role, targetId = game.selectedAssetId) {
   if (!Object.hasOwn(ROLES, role)) throw new RangeError(`Unknown team: ${role}`);
   if (game.status !== 'running' || game.abilityCooldowns[role] > 0) return false;
-  if (role !== 'red' && !game.selectedAssetId) {
+  if (role !== 'red' && !targetId) {
     logEvent(game, `SELECT A DESTINATION FOR ${ROLES[role].name}`);
     return false;
   }
+  if (role !== 'red' && !Object.hasOwn(game.shields, targetId)) throw new RangeError(`Unknown asset: ${targetId}`);
   game.abilityCooldowns[role] = game.mode === 'training' ? 3 : ROLES[role].cooldown;
   if (role === 'red') {
     if (game.mode === 'training' && game.trainingCombatPhase === 'pulse' && game.enemies.some((enemy) => enemy.practiceGroup === 'pulse' && Math.hypot(enemy.x - game.player.x, enemy.z - game.player.z) <= 14)) game.trainingPulseUsed = true;
@@ -360,13 +383,13 @@ export function useAbility(game, role = game.role) {
       if (Math.hypot(enemy.x - game.player.x, enemy.z - game.player.z) <= 14) damageThreat(game, enemy, 100, true, 'player');
     }
   } else if (role === 'blue') {
-    const shield = game.shields[game.selectedAssetId];
+    const shield = game.shields[targetId];
     shield.strength = Math.max(shield.strength, 80);
     shield.time = Math.max(shield.time, 8);
-    game.teamOrders.blue = { targetId: game.selectedAssetId, time: 8 };
+    game.teamOrders.blue = { targetId, time: 8 };
     game.stats.blueCommands += 1;
   } else {
-    const id = game.selectedAssetId;
+    const id = targetId;
     const before = getTargetInfo(game, id).health;
     if (id === 'player') game.stats.greenBudgetRecovered += changeBudget(game, 1000, 'Green recovery');
     else if (id === 'core') repairIntegrity(game, game, 'core', 40);
@@ -377,7 +400,7 @@ export function useAbility(game, role = game.role) {
     game.stats.greenCommands += 1;
     if (game.mode === 'training' && game.trainingStep === 3 && id === 'app' && getTargetInfo(game, id).health > before) enterTrainingStep(game, 4);
   }
-  logEvent(game, `${ROLES[role].ability} // ${game.selectedAssetId && role !== 'red' ? 'PRIORITY ASSET ASSIGNED' : 'TEAM ORDER CONFIRMED'}`);
+  logEvent(game, `${ROLES[role].ability} // ${role !== 'red' ? getTargetInfo(game, targetId).name : 'TEAM ORDER CONFIRMED'}`);
   return true;
 }
 
@@ -437,6 +460,31 @@ function organizationTargets(game) {
   return [{ id: 'core', x: 0, z: 0, radius: CORE_RADIUS, height: 3.2 }, ...game.assets];
 }
 
+function updateAdversary(game, enemy, dt) {
+  enemy.decisionTimer = Math.max(0, (enemy.decisionTimer ?? 0) - dt);
+  if (enemy.decisionTimer > 0) return;
+  const options = organizationTargets(game).map((target) => {
+    const shield = game.shields[target.id];
+    const recovering = game.teamOrders.green.time > 0 && game.teamOrders.green.targetId === target.id;
+    return {
+      id: target.id,
+      score: 100 - getTargetInfo(game, target.id).health - (shield.time > 0 ? shield.strength * 2 : 0)
+        - (recovering ? 20 : 0) - Math.hypot(target.x - enemy.x, target.z - enemy.z) * 0.3,
+    };
+  }).sort((a, b) => b.score - a.score);
+  const targetId = options[0].id;
+  if (enemy.strategyTargetId !== targetId) {
+    const protectedAsset = Object.values(game.shields).some((shield) => shield.time > 0 && shield.strength >= 40);
+    game.adversary = {
+      targetId, revision: game.adversary.revision + 1, changedAt: game.time,
+      reason: protectedAsset ? 'bypass-shield' : game.teamOrders.green.time > 0 ? 'pressure-recovery' : 'find-opening',
+    };
+    enemy.strategyTargetId = targetId;
+    logEvent(game, `PROXY ADAPTED // PRESSURE ON ${getTargetInfo(game, targetId).name}`);
+  }
+  enemy.decisionTimer = 6;
+}
+
 function tickReinforcements(game, dt) {
   game.swarmCooldown = Math.max(0, game.swarmCooldown - dt);
   if (game.swarmRemaining > 0) {
@@ -475,8 +523,10 @@ function tickAgents(game, dt) {
       }
       target = visibleTarget ?? target;
       if (!target) {
-        const angle = ally.slot / SWARM_AGENT_COUNT * Math.PI * 2;
-        steerActor(ally, game.player.x + Math.sin(angle) * 2.5 - ally.x, game.player.z + Math.cos(angle) * 2.5 - ally.z, dt * 5, 0.32);
+        const formationSize = ally.temporary ? SWARM_AGENT_COUNT : PLAYBOOK_TEAM_SIZE;
+        const angle = (ally.slot % formationSize) / formationSize * Math.PI * 2;
+        const radius = ally.temporary ? 3.5 : 3.1;
+        steerActor(ally, game.player.x + Math.sin(angle) * radius - ally.x, game.player.z + Math.cos(angle) * radius - ally.z, dt * 5, 0.32);
         continue;
       }
       const dx = target.x - ally.x;
@@ -499,7 +549,8 @@ function tickAgents(game, dt) {
       const order = game.teamOrders[ally.role];
       const priority = order.time > 0 ? anchors.find((anchor) => anchor.id === order.targetId) : null;
       const anchor = priority ?? anchors[ally.slot % anchors.length];
-      const angle = ally.slot / SWARM_AGENT_COUNT * Math.PI * 2 + game.time * 0.2;
+      const formationSize = ally.temporary ? SWARM_AGENT_COUNT : PLAYBOOK_TEAM_SIZE;
+      const angle = (ally.slot % formationSize) / formationSize * Math.PI * 2 + game.time * 0.2;
       const radius = anchor.radius + 1.2;
       steerActor(ally, anchor.x + Math.sin(angle) * radius - ally.x, anchor.z + Math.cos(angle) * radius - ally.z, dt * 5, 0.32);
       ally.yaw = Math.atan2(anchor.x - ally.x, anchor.z - ally.z);
@@ -719,9 +770,11 @@ export function tickGame(game, dt) {
     const definition = THREATS[enemy.type];
     if (enemy.type === 'shell' && game.time - (enemy.lastHitAt ?? 0) > 2) enemy.health = Math.min(definition.health, enemy.health + dt * 6);
     if (enemy.type === 'boss') {
+      updateAdversary(game, enemy, dt);
       enemy.reinforcementTimer = (enemy.reinforcementTimer ?? settings.reinforcementInterval) - dt;
       if (enemy.reinforcementTimer <= 0 && game.enemies.length < settings.maxHostiles) {
-        for (const type of ['swarm', 'ttp']) {
+        const specialist = enemy.strategyTargetId === 'identity' ? 'ioc' : enemy.strategyTargetId === 'app' ? 'swarm' : 'shell';
+        for (const type of [specialist, 'ttp']) {
           if (game.enemies.length < settings.maxHostiles) spawnThreat(game, type);
         }
         enemy.reinforcementTimer = settings.reinforcementInterval;
@@ -731,7 +784,7 @@ export function tickGame(game, dt) {
     const playerDistance = Math.hypot(enemy.x - game.player.x, enemy.z - game.player.z);
     const targetPlayer = playerDistance < 8;
     const assets = organizationTargets(game);
-    const preferred = assets.find((asset) => asset.id === definition.targetAsset);
+    const preferred = assets.find((asset) => asset.id === (enemy.strategyTargetId ?? definition.targetAsset));
     const nearest = assets.reduce((best, asset) => Math.hypot(asset.x - enemy.x, asset.z - enemy.z) < Math.hypot(best.x - enemy.x, best.z - enemy.z) ? asset : best);
     const target = targetPlayer ? { ...game.player, id: 'player', radius: 1 } : preferred ?? nearest;
     const dx = target.x - enemy.x;
