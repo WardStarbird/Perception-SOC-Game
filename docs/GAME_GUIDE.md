@@ -10,7 +10,7 @@ This is a gameplay prototype, **not an Unreal Engine project or an Xbox build**.
 
 ## Play
 
-[Play GLASSHOUSE: Signal War](https://wardstarbird.github.io/Perception-SOC-Game/) in a desktop WebGL2-capable browser. No installation or sign-in is needed. Click **TAKE COMMAND**; pause whenever you want.
+[Play GLASSHOUSE: Signal War](https://wardstarbird.github.io/Perception-SOC-Game/) in a desktop WebGL2-capable browser. Choose **LEARN TO PLAY** or **BEGIN INCIDENT** on the front page; pause whenever you want.
 
 ## Run
 
@@ -37,9 +37,9 @@ The [Pages workflow](../.github/workflows/pages.yml) tests and builds `main` for
 
 ## Start here
 
-The title has one primary action: **TAKE COMMAND**. It starts the incident immediately, not a briefing or a mandatory tutorial. One short radio beat explains the current threat and the next useful action. Click a threat to move into range and fire; click Shield or Repair for help. No keyboard memorization is required.
+The opening uses a separate cinematic tableau, not the gameplay warehouse as a menu backdrop. **BEGIN INCIDENT** starts a guided incident immediately; **LEARN TO PLAY** is a prominent first-page option. One short radio beat explains the current threat and next useful action. No keyboard memorization is required.
 
-**Practice** is available in Controls. This safe, self-paced bay demonstrates movement, marking, a three-target Pulse, an actual intercepted volley, targeted repair, a five-target swarm, and paused inspection. Deploying the incident resets practice costs, damage, and cooldowns. Intel and detailed controls are optional and pause the world.
+The safe, self-paced **tutorial** highlights one action at a time: move to the light, mark a target, use Pulse, intercept a volley, restore the app, deploy a swarm, then pause and inspect. Services are selected for you in the tutorial. The incident resets integrity and cooldowns; **Skip** is available on the coach panel.
 
 **Guided** is the default mission: slower arrivals and movement, a four-hostile cap, longer attack warnings, reduced damage, and ten-second breathers. The opening pressures Identity and Apps simultaneously: choose which attacker Red contains and where support buys time. Idle teams cannot win for you. Directed play is tested to win within five simulation minutes; the reference strategy takes about three. This is not a measured customer success rate. **Challenge** retains the faster, less forgiving combat rules.
 
@@ -50,13 +50,13 @@ The title has one primary action: **TAKE COMMAND**. It starts the incident immed
 | Click floor | Move Kadji along a route around racks and the core |
 | Click threat / threat label during live play | Mark for Red; automatically approach and attack |
 | Click threat while paused / optional threat list | Inspect only; explicitly queue an attack in Intel if wanted |
-| Click asset / asset status / Kadji | Override automatic support targeting; click again to return to automatic. Inspect while paused |
-| Arrow keys / W A D X | Optional direct, screen-relative movement; X is backward |
+| Click asset / asset status | Override automatic support targeting; click again to return to automatic. Inspect while paused |
+| WASD / arrow keys | Direct screen-relative movement; S is backward. X remains a legacy backward alias |
 | Mouse wheel / on-screen + and minus buttons | Zoom the isometric view |
-| E / 1 | Red Breach Pulse |
+| E | Red Breach Pulse |
 | Shield / 2 | Protect the most pressured destination, or your selected override |
 | Repair / 3 | Repair the most damaged destination, or your selected override |
-| S | Deploy 24 temporary Red reinforcements |
+| 1 / numpad 1 | Deploy 24 temporary Red reinforcements |
 | F | Toggle automatic fire |
 | Q / Hold Red | Clear the Red mark and stop standing team fire; summoned swarms remain autonomous |
 | Space / Escape / P | Pause or resume |
@@ -68,11 +68,11 @@ No mouse capture or aiming is required. Kadji remains the playable Red lead. Ins
 
 ## Validation scope
 
-The automated suite covers the shared economy, player-led targeting, suggested support destinations and explicit overrides, fictional boss adaptation, story priorities, unobstructed label placement, combat profiles, practice payoffs, navigation, pause/reduced-motion behavior, graphics helpers, an idle loss, and a directed guided win within five simulation minutes.
+The automated suite covers datacenter integrity, player-led targeting, free weapon fire, support targeting, fictional boss adaptation, story priorities, feedback privacy/link limits, input mapping, label placement, tutorial payoffs, navigation, pause/reduced-motion behavior, graphics helpers, an idle loss, and a guided win within five simulation minutes.
 
 Native-time browser checks exercise the complete tutorial, wrong support destinations, inspection versus queued attacks, cease-fire controls, and off-camera marker placement. Desktop HUD checks measure the clipped rectangle union of visible HUD surfaces and world labels at 1280x720 and 1440x900 against a 70% unobstructed-playfield target. Optional paused dialogs are intentionally excluded.
 
-An isolated native-speed Edge walkthrough won using mouse input in **02:59** of game time, exercised all three chapters and the proxy encounter, and reported no uncaught browser errors. Sampled active scenes retained over 76% unobstructed playfield. This automated reference run is not a customer completion-time or fun benchmark.
+A native-time browser walkthrough completed all six tutorial lessons, verified physical S/1 input and feedback, and won all three story chapters in **02:57** without uncaught errors. These automated reference runs are not customer completion-time or fun benchmarks.
 
 AI security/gamer personas informed this pass and its follow-up fixes. Their source/screenshot assessments are not human customer playtesting, measured fun, accessibility certification, or broad hardware-performance validation.
 
@@ -82,29 +82,29 @@ Deploy as **Red**, with four persistent Red, four Blue, and four Green game agen
 
 The story moves from borrowed identities to an application foothold and a directing signal. A marked threat gets the relevant short explanation rather than an unrelated instruction. Incoming attack tethers and charge rings show which destination is threatened. The final proxy periodically redirects pressure away from strong shields and active recovery, then chooses supporting enemies for that opening. This is transparent rule-based game behavior, not a claim that Onyx Sleet learns during an intrusion.
 
-Survive three attack phases while keeping the **identity gateway**, **public app cluster**, **network core**, and your **Perception Budget** above zero. Asset integrity is tracked separately: compromising any critical asset ends the mission. Your budget is your agent's health: every run starts with **$10,000**.
+Survive three attack phases while keeping the **identity gateway**, **public app cluster** and **network core** above zero. **Datacenter health is the lowest integrity among those critical services.** If one goes offline, the incident ends and the health indicator reaches zero. Kadji has no separate personal health pool; enemies attack organizational services.
 
-**SCUs are ammunition.** Each fired round, including player, permanent Red, and swarm gunfire, consumes one SCU and deducts **$6.00** from that same budget. Cooldown, overheating, and insufficient-funds attempts consume neither funds nor SCUs. The compact health display shows recent budget changes; the debrief reports total simulated SCU spending. Less than $6 remaining prevents firing; reaching $0 ends the mission immediately. **All amounts are game assumptions, not product pricing, real consumption measurements, or effectiveness promises.** There is no billing or purchase integration.
+**Shots never consume service integrity.** Player, standing Red and swarm fire are counted for the response report, but do not spend a shared health resource. Weapon heat and cooldowns create the firing rhythm.
 
-Threat attacks drain budget too: each base agent damage point costs $100, with Guided applying a 35% damage multiplier. For example, an unshielded scout hit costs $245 in Guided or $700 in Challenge. Asset damage affects that asset's integrity instead. Racks block shots and movement. Enemy intent rings and asset warnings telegraph incoming attacks.
+Hostile attacks reduce the targeted service's integrity after its own shield absorbs what it can. Racks block shots and movement. Threat tethers, charge rings and service warnings show where incoming damage is aimed.
 
 - **Red / Breach Pulse:** stronger carbine; deals 100 damage to each enemy within 14 arena units.
-- **Blue / Aegis Field:** creates an 80-point shield for eight seconds at **one recommended or chosen destination**: Identity, Apps, Core, or Kadji. It never refunds budget or protects the entire organization at once.
-- **Green / Restore Protocol:** restores up to 40 integrity at **one chosen asset**, or up to $1,000 of health budget when Kadji is explicitly selected. It can also restore 10 points of that destination's existing active shield.
+- **Blue / Aegis Field:** creates an 80-point shield for eight seconds at **one recommended or chosen service**: Identity, Apps or Core.
+- **Green / Restore Protocol:** restores up to 40 integrity at **one chosen service**. It can also restore 10 points of that service's existing active shield.
 
-Each team's cooldown persists independently: Red 14 seconds, Blue 16, Green 18. Personal Green recovery is capped at the starting $10,000 and does not erase gross SCU spending. There are no passive budget refunds or phase-clear refunds. The carbine overheats at 100 heat and unlocks after cooling to 30. Cleared phases provide a ten-second breather in Guided or four seconds in Challenge. Victory awards a core-integrity score bonus.
+Cooldowns persist independently: Red 14 seconds, Blue 16, Green 18. Service integrity caps at 100. The carbine overheats at 100 heat and unlocks after cooling to 30. Cleared phases provide a ten-second breather in Guided or four seconds in Challenge. Victory awards a core-integrity score bonus.
 
 ### Agent swarms
 
-Press **S** to deploy **24 additional Red agents for 8 seconds**, with a **30-second cooldown**. The twelve original playbook agents remain when reinforcements leave.
+Press **1** to deploy **24 additional Red agents for 8 seconds**, with a **30-second cooldown**. The twelve original playbook agents remain when reinforcements leave.
 
-- **Red:** standing teammates support your mark; temporary swarms seek hostiles autonomously. Both navigate around racks and spend shared SCUs. Shots respect cover.
+- **Red:** standing teammates support your mark; temporary swarms seek hostiles autonomously. Both navigate around racks and respect cover.
 - **Blue:** agents maintain small local shields. A commanded field protects only its chosen destination; another asset cannot borrow that shield.
-- **Green:** agents repair their assigned system and existing active shield. Only an explicit personal Green command restores health budget.
+- **Green:** agents repair their assigned service and existing active shield.
 
-Blue and Green support actions consume no SCUs. Each destination's shield caps independently at 100 points. Green can repair an active field but cannot create one. Digital allies do not have individual health pools or block your shots. Pause freezes combat, movement, and cooldowns. Redeployment resets the operation.
+Each service's shield caps independently at 100 points. Green can repair an active field but cannot create one. Digital allies do not have individual health pools or block your shots. Pause freezes combat, movement, and cooldowns. Redeployment resets the operation.
 
-The debrief separates Kadji's and Red's neutralizations, Blue's absorbed damage, and Green's actual restored integrity and simulated-budget recovery. It says when no repairs were needed rather than claiming damage was repaired. It also reports time, budget, simulated SCU spending, and TTPs encountered.
+The debrief separates Kadji's and Red's neutralizations, Blue's absorbed damage and Green's actual restored integrity. It credits only work that occurred and reports time, datacenter health, shots fired and techniques encountered.
 
 ### Threat profiles and TTP labels
 
@@ -122,7 +122,7 @@ These are deliberately different combat rules, not real exploits, measured succe
 
 ### Datacenter
 
-The orthographic camera is **true isometric**: equal X/Y/Z viewing offsets give a 35.264-degree elevation and equal projected axis scales. Camera tests check equal scale, 120-degree axis separation, and correct ground picking after resize/zoom. The closer default framing and zoom controls keep Kadji prominent.
+The gameplay camera is **true isometric**: equal X/Y/Z viewing offsets give a 35.264-degree elevation and equal projected axis scales. Camera tests check equal scale, 120-degree axis separation and ground picking after resize/zoom. The title uses its own cinematic perspective camera and animated hero/adversary tableau.
 
 The original **Glasshouse** diorama replaces green code rain with midnight-blue architecture, glass asset vaults, a faceted Perception prism, layered floor panels and flowing signal conduits. Warm ivory and cyan identify friendly systems; hostile constructs use angular ultraviolet/magenta silhouettes. Pods between the camera and Kadji fade without changing collision or cover.
 

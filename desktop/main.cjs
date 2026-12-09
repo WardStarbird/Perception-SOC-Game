@@ -1,7 +1,7 @@
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { app, BrowserWindow, dialog, Menu, net, protocol, screen, session, shell } = require('electron');
-const { isInternalUrl, isAllowedExternalUrl, resolveAssetPath } = require('./security.cjs');
+const { isInternalUrl, isAllowedExternalUrl, resolveAssetPath, canWriteClipboard } = require('./security.cjs');
 
 protocol.registerSchemesAsPrivileged([{
   scheme: 'glasshouse',
@@ -88,8 +88,8 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     app.setAppUserModelId('io.github.wardstarbird.glasshouse');
     Menu.setApplicationMenu(null);
-    session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-    session.defaultSession.setPermissionCheckHandler(() => false);
+    session.defaultSession.setPermissionRequestHandler((contents, permission, callback) => callback(canWriteClipboard(permission, contents?.getURL())));
+    session.defaultSession.setPermissionCheckHandler((contents, permission) => canWriteClipboard(permission, contents?.getURL()));
     const root = path.join(app.getAppPath(), 'dist');
     protocol.handle('glasshouse', async (request) => {
       if (request.method !== 'GET' && request.method !== 'HEAD') {

@@ -1,8 +1,6 @@
 export const ARENA_SIZE = 23;
 export const CORE_RADIUS = 2.6;
 export const FINAL_WAVE = 3;
-export const STARTING_BUDGET = 10_000;
-export const SCU_SHOT_COST = 6;
 export const SWARM_AGENT_COUNT = 24;
 export const SWARM_DURATION = 8;
 export const SWARM_COOLDOWN = 30;
@@ -16,13 +14,12 @@ export const TRAINING_GOAL = { x: 4.5, z: 10 };
 export const TRAINING_STEPS = [
   { title: 'Your move, Kadji.', text: 'Click the floor beacon to move.' },
   { title: 'Mark the scout.', text: 'Click the target. Red moves and fires.' },
-  { title: 'Identity is next.', text: 'Click Shield. Watch Identity.' },
+  { title: 'Identity is next.', text: 'Click Shield to protect Identity.' },
   { title: 'Green can fix that.', text: 'Click Repair to restore the public app.' },
-  { title: 'Call in your swarm.', text: 'Click Swarm. Your agents clear the room.' },
-  { title: 'Take a breath.', text: 'Pause. Click the scout. Resume.' },
+  { title: 'Call in your swarm.', text: 'Click Swarm, or press 1.' },
+  { title: 'Take a breath.', text: 'Click Pause.' },
   { title: "You're ready.", text: 'Deploy the playbook. Keep Caldova online.' },
 ];
-const BUDGET_PER_DAMAGE = 100;
 export const OBSTACLES = [
   { x: -8, z: -7, width: 3, depth: 4, height: 2.6 },
   { x: 8, z: -7, width: 3, depth: 4, height: 2.6 },
@@ -39,7 +36,7 @@ export const ASSET_DEFINITIONS = [
 export const ROLES = {
   red: { name: 'RED', ability: 'BREACH PULSE', color: '#ff887d', damage: 29, cooldown: 14, description: 'Breach Pulse / High-output carbine. Erase nearby threats with a radial burst.' },
   blue: { name: 'BLUE', ability: 'AEGIS FIELD', color: '#62ddf3', damage: 24, cooldown: 16, description: 'Shield one chosen destination for eight seconds.' },
-  green: { name: 'GREEN', ability: 'RESTORE PROTOCOL', color: '#8de0ae', damage: 25, cooldown: 18, description: 'Repair one chosen asset, or recover Kadji\'s health budget.' },
+  green: { name: 'GREEN', ability: 'RESTORE PROTOCOL', color: '#8de0ae', damage: 25, cooldown: 18, description: 'Restore up to 40 integrity to one chosen asset.' },
 };
 
 export const THREATS = {
@@ -61,20 +58,19 @@ export function wavePlan(wave) {
 export function createGame(role = 'red') {
   return {
     status: 'ready', mode: 'mission', difficulty: 'guided', role, wave: 0, score: 0, kills: 0, core: 100,
-    budget: STARTING_BUDGET, scusFired: 0,
+    shotsFired: 0,
     assets: ASSET_DEFINITIONS.map((asset) => ({ ...asset, health: 100 })),
     heat: 0, overheated: false, fireCooldown: 0, abilityCooldowns: { red: 0, blue: 0, green: 0 },
-    shields: Object.fromEntries(['player', 'core', 'identity', 'app'].map((id) => [id, { strength: 0, time: 0 }])),
+    shields: Object.fromEntries(['core', 'identity', 'app'].map((id) => [id, { strength: 0, time: 0 }])),
     teamOrders: { blue: { targetId: null, time: 0 }, green: { targetId: null, time: 0 } },
     adversary: { targetId: null, revision: 0, changedAt: 0, reason: 'find-opening' },
     allies: [], swarmRemaining: 0, swarmCooldown: 0,
-    swarmActions: [], threatActions: [], playerShots: [], shieldEvents: [], nextAllyId: 1,
+    swarmActions: [], threatActions: [], playerShots: [], shieldEvents: [], damageEvents: [], nextAllyId: 1,
     movePath: [], moveTarget: null, selectedEnemyId: null, selectedAssetId: null, focusTargetId: null, chaseTargetId: null,
     pathTimer: 0, autoAttack: false, spawnedThisWave: 0,
     trainingStep: 0, trainingCombatPhase: 'mark', trainingPulseUsed: false, trainingSwarmUsed: false,
     trainingPauseSeen: false, trainingInspected: false, trainingVolleyTimer: 4,
-    budgetEvents: [], budgetEventId: 0,
-    stats: { playerKills: 0, teamKills: 0, swarmKills: 0, shielded: 0, repaired: 0, greenBudgetRecovered: 0, blueCommands: 0, greenCommands: 0, swarms: 0, ttps: [] },
+    stats: { playerKills: 0, teamKills: 0, swarmKills: 0, shielded: 0, repaired: 0, blueCommands: 0, greenCommands: 0, swarms: 0, ttps: [] },
     time: 0, nextWave: 0, spawnTimer: 0, spawnQueue: [], enemies: [],
     nextId: 1, eventId: 0, events: [],
     player: { x: 4.5, z: 15, yaw: 0, pitch: 0 },
@@ -188,18 +184,23 @@ export function selectAsset(game, id) {
 }
 
 export function getTargetInfo(game, id) {
-  if (id === 'player') return { ...game.player, id, name: 'KADJI BELL', health: game.budget / 100, radius: 1.4, height: 2 };
   if (id === 'core') return { id, name: 'NETWORK CORE', x: 0, z: 0, health: game.core, radius: CORE_RADIUS, height: 3.2 };
   const asset = game.assets.find((entry) => entry.id === id);
   if (!asset) throw new RangeError(`Unknown asset: ${id}`);
   return asset;
 }
 
+export function getDatacenterStatus(game) {
+  const weakest = ['core', 'identity', 'app'].map((id) => getTargetInfo(game, id))
+    .reduce((lowest, asset) => asset.health < lowest.health ? asset : lowest);
+  return { health: weakest.health, id: weakest.id, name: weakest.name };
+}
+
 export function getSuggestedSupportTarget(game, role) {
   if (!['blue', 'green'].includes(role)) throw new RangeError(`Unknown support team: ${role}`);
   if (game.mode === 'training' && game.trainingStep === 2 && role === 'blue') return 'identity';
   if (game.mode === 'training' && game.trainingStep === 3 && role === 'green') return 'app';
-  const priorities = ['identity', 'app', 'core', 'player'].map((id) => {
+  const priorities = ['core', 'identity', 'app'].map((id) => {
     const target = getTargetInfo(game, id);
     const shield = game.shields[id];
     const pressure = game.enemies.reduce((total, enemy) => {
@@ -219,6 +220,15 @@ export function getSuggestedSupportTarget(game, role) {
 export function getTrainingInstruction(game) {
   if (game.trainingStep === 1 && game.trainingCombatPhase === 'pulse') {
     return { title: 'Break the cluster.', text: 'Three linked targets. Click Pulse.' };
+  }
+  if (game.trainingStep === 2 && game.teamOrders.blue.targetId === 'identity' &&
+    game.teamOrders.blue.time > 0 && game.shields.identity.time > 0 && game.shields.identity.strength > 0) {
+    return { title: 'Identity shielded.', text: 'Watch the incoming volley.' };
+  }
+  if (game.trainingStep === 5 && game.status === 'paused') {
+    return game.trainingInspected
+      ? { title: 'Ready to continue?', text: 'Click Resume.' }
+      : { title: 'Read the scout.', text: 'Click the scout to inspect its label.' };
   }
   return TRAINING_STEPS[game.trainingStep];
 }
@@ -326,39 +336,14 @@ function damageThreat(game, enemy, damage, piercing = false, source = 'team') {
   return true;
 }
 
-function changeBudget(game, amount, reason) {
-  const before = Math.round(game.budget * 100);
-  const after = Math.max(0, Math.min(STARTING_BUDGET * 100, before + Math.round(amount * 100)));
-  game.budget = after / 100;
-  const actual = (after - before) / 100;
-  if (actual !== 0) {
-    const recent = game.budgetEvents[0];
-    if (recent && recent.reason === reason && game.time - recent.time < 0.6) {
-      recent.amount += actual; recent.time = game.time;
-    } else {
-      game.budgetEvents.unshift({ id: ++game.budgetEventId, amount: actual, reason, time: game.time });
-      game.budgetEvents.length = Math.min(3, game.budgetEvents.length);
-    }
-  }
-  return actual;
-}
-
-function spendSCU(game) {
-  if (game.budget < SCU_SHOT_COST) return false;
-  changeBudget(game, -SCU_SHOT_COST, 'SCUs');
-  game.scusFired += 1;
-  return true;
-}
-
 export function fireShot(game, targetId = null) {
   if (game.status !== 'running' || game.fireCooldown > 0 || game.overheated) return { fired: false, killed: false };
-  if (!spendSCU(game)) return { fired: false, killed: false, reason: 'insufficient-budget' };
+  game.shotsFired += 1;
   game.fireCooldown = 0.16;
   game.heat = Math.min(100, game.heat + 17);
   game.overheated = game.heat >= 100;
   const enemy = game.enemies.find((entry) => entry.id === targetId);
   const killed = enemy ? damageThreat(game, enemy, ROLES[game.role].damage, false, 'player') : false;
-  if (game.budget === 0) game.status = 'lost';
   return { fired: true, hit: Boolean(enemy), killed };
 }
 
@@ -391,8 +376,7 @@ export function useAbility(game, role = game.role, targetId = game.selectedAsset
   } else {
     const id = targetId;
     const before = getTargetInfo(game, id).health;
-    if (id === 'player') game.stats.greenBudgetRecovered += changeBudget(game, 1000, 'Green recovery');
-    else if (id === 'core') repairIntegrity(game, game, 'core', 40);
+    if (id === 'core') repairIntegrity(game, game, 'core', 40);
     else repairIntegrity(game, getTargetInfo(game, id), 'health', 40);
     const shield = game.shields[id];
     if (shield.time > 0) shield.strength = Math.min(MAX_BARRIER, shield.strength + 10);
@@ -420,10 +404,11 @@ function formationPositions(center, count) {
 }
 
 function deployAgents(game, roles, temporary) {
-  const anchors = [...organizationTargets(game), { ...game.player, id: 'player' }];
+  const anchors = organizationTargets(game);
   const formations = anchors.map((anchor) => formationPositions(anchor, roles.length));
+  const redFormation = formationPositions({ ...game.player, id: 'player' }, roles.length);
   game.allies.push(...roles.map((role, slot) => ({
-    ...formations[role === 'red' ? anchors.length - 1 : slot % anchors.length][slot],
+    ...(role === 'red' ? redFormation : formations[slot % anchors.length])[slot],
     id: game.nextAllyId++, slot, role, temporary,
     actionTimer: slot / roles.length * 0.9, yaw: game.player.yaw,
   })));
@@ -437,10 +422,6 @@ export function useSwarm(game) {
   }
   if (game.role === 'blue' && !game.selectedAssetId) {
     logEvent(game, 'SELECT A DESTINATION FOR BLUE');
-    return false;
-  }
-  if (game.role === 'red' && game.budget < SCU_SHOT_COST) {
-    logEvent(game, 'RED SWARM UNAVAILABLE // INSUFFICIENT SCU BUDGET');
     return false;
   }
   deployAgents(game, Array(SWARM_AGENT_COUNT).fill(game.role), true);
@@ -535,17 +516,13 @@ function tickAgents(game, dt) {
       if (distance > 10 || !visibleTarget) steerActor(ally, dx, dz, dt * 5.8, 0.32);
       ally.yaw = Math.atan2(dx, dz);
       if (ally.actionTimer > 0 || distance > 18 || !hasLineOfSight(ally, target)) continue;
-      if (!spendSCU(game)) continue;
+      game.shotsFired += 1;
       const targetHeight = target.type === 'boss' ? 2.4 : target.type === 'swarm' ? 0.85 : 1.3;
       game.swarmActions.push({ role: ally.role, from: { x: ally.x, y: 1.05, z: ally.z }, to: { x: target.x, y: targetHeight, z: target.z } });
       damageThreat(game, target, Math.round(ROLES[ally.role].damage * (ally.temporary ? 0.4 : 0.18)), false, ally.temporary ? 'swarm' : 'team');
       ally.actionTimer = 0.8 + ally.slot % 4 * 0.06;
-      if (game.budget === 0) {
-        game.status = 'lost';
-        return;
-      }
     } else {
-      const anchors = [...organizationTargets(game), { ...game.player, id: 'player', radius: 2 }];
+      const anchors = organizationTargets(game);
       const order = game.teamOrders[ally.role];
       const priority = order.time > 0 ? anchors.find((anchor) => anchor.id === order.targetId) : null;
       const anchor = priority ?? anchors[ally.slot % anchors.length];
@@ -562,10 +539,10 @@ function tickAgents(game, dt) {
         if (priority || shield.strength <= 12) shield.time = Math.max(shield.time, 1.1);
       } else {
         if (anchor.id === 'core') repairIntegrity(game, game, 'core', priority ? 0.5 : 0.15);
-        else if (anchor.id !== 'player') repairIntegrity(game, anchor, 'health', priority ? 0.5 : 0.15);
+        else repairIntegrity(game, anchor, 'health', priority ? 0.5 : 0.15);
         if (shield.time > 0 && priority) shield.strength = Math.min(MAX_BARRIER, shield.strength + 0.5);
       }
-      game.swarmActions.push({ role: ally.role, from: { x: ally.x, y: 1.05, z: ally.z }, to: { x: anchor.x, y: anchor.id === 'player' ? 0.8 : anchor.height / 2, z: anchor.z } });
+      game.swarmActions.push({ role: ally.role, from: { x: ally.x, y: 1.05, z: ally.z }, to: { x: anchor.x, y: anchor.height / 2, z: anchor.z } });
       ally.actionTimer = 1;
     }
   }
@@ -585,17 +562,18 @@ function tickAgents(game, dt) {
   }
 }
 
-function takeDamage(game, damage, target, penetration = 0) {
+function takeDamage(game, damage, target, penetration = 0, minimumIntegrity = 0) {
   damage *= DIFFICULTIES[game.difficulty].damage;
   const shield = game.shields[target.id];
   const absorbed = shield.time > 0 ? Math.min(shield.strength, damage * (1 - penetration)) : 0;
   shield.strength -= absorbed;
   game.stats.shielded += absorbed;
   if (absorbed > 0) game.shieldEvents.push({ targetId: target.id, amount: absorbed });
-  const remaining = damage - absorbed;
-  if (target.id === 'player') changeBudget(game, -remaining * BUDGET_PER_DAMAGE, 'Hit');
-  else if (target.id === 'core') game.core = Math.max(0, game.core - remaining);
-  else target.health = Math.max(0, target.health - remaining);
+  const before = target.id === 'core' ? game.core : target.health;
+  const remaining = Math.min(damage - absorbed, Math.max(0, before - minimumIntegrity));
+  if (target.id === 'core') game.core = before - remaining;
+  else target.health = before - remaining;
+  if (remaining > 0) game.damageEvents.push({ targetId: target.id, amount: remaining });
 }
 
 function tickHero(game, dt) {
@@ -673,11 +651,13 @@ function enterTrainingStep(game, step) {
   if (step === 2) {
     game.core = 100;
     getTargetInfo(game, 'identity').health = 100;
-    getTargetInfo(game, 'app').health = 64;
+    getTargetInfo(game, 'app').health = 100;
     for (const shield of Object.values(game.shields)) { shield.strength = 0; shield.time = 0; }
     game.abilityCooldowns.blue = game.abilityCooldowns.green = 0;
     game.trainingVolleyTimer = 4;
     practiceThreat(game, 'ioc', 'volley', -8, -14);
+  } else if (step === 3) {
+    getTargetInfo(game, 'app').health = 64;
   } else if (step === 4) {
     game.allies = game.allies.filter((ally) => !ally.temporary);
     game.swarmCooldown = game.swarmRemaining = 0;
@@ -693,7 +673,6 @@ function enterTrainingStep(game, step) {
 }
 
 function tickTraining(game, dt) {
-  if (game.budget < 1000) changeBudget(game, STARTING_BUDGET - game.budget, 'Practice refill');
   if (game.trainingStep === 0 && Math.hypot(game.player.x - TRAINING_GOAL.x, game.player.z - TRAINING_GOAL.z) < 0.8) {
     game.trainingStep = 1;
   }
@@ -716,11 +695,11 @@ function tickTraining(game, dt) {
     if (game.trainingVolleyTimer <= 0) {
       const target = getTargetInfo(game, 'identity');
       const before = game.stats.shielded;
-      takeDamage(game, 20, target);
-      target.health = Math.max(65, target.health);
+      takeDamage(game, 20, target, 0, 65);
       game.threatActions.push({ type: 'ioc', from: { x: attacker.x, y: 1.3, z: attacker.z }, to: { x: target.x, y: 1.3, z: target.z } });
       game.trainingVolleyTimer = 4;
-      if (game.stats.shielded > before) enterTrainingStep(game, 3);
+      if (game.teamOrders.blue.targetId === 'identity' && game.teamOrders.blue.time > 0 &&
+        game.stats.shielded > before) enterTrainingStep(game, 3);
     }
   } else if (game.trainingStep === 4 && game.trainingSwarmUsed &&
     !game.enemies.some((enemy) => enemy.practiceGroup === 'swarm')) {
@@ -733,6 +712,11 @@ export function tickGame(game, dt) {
   game.threatActions = [];
   game.swarmActions = [];
   game.shieldEvents = [];
+  game.damageEvents = [];
+  if (game.mode === 'mission' && getDatacenterStatus(game).health <= 0) {
+    game.status = 'lost';
+    return;
+  }
   game.time += dt;
   game.heat = Math.max(0, game.heat - dt * 23);
   if (game.overheated && game.heat <= 30) game.overheated = false;
@@ -781,12 +765,10 @@ export function tickGame(game, dt) {
         logEvent(game, 'ONYX SLEET // ARTEX REINFORCEMENTS INBOUND');
       }
     }
-    const playerDistance = Math.hypot(enemy.x - game.player.x, enemy.z - game.player.z);
-    const targetPlayer = playerDistance < 8;
     const assets = organizationTargets(game);
     const preferred = assets.find((asset) => asset.id === (enemy.strategyTargetId ?? definition.targetAsset));
     const nearest = assets.reduce((best, asset) => Math.hypot(asset.x - enemy.x, asset.z - enemy.z) < Math.hypot(best.x - enemy.x, best.z - enemy.z) ? asset : best);
-    const target = targetPlayer ? { ...game.player, id: 'player', radius: 1 } : preferred ?? nearest;
+    const target = preferred ?? nearest;
     const dx = target.x - enemy.x;
     const dz = target.z - enemy.z;
     const distance = Math.hypot(dx, dz);
@@ -801,13 +783,13 @@ export function tickGame(game, dt) {
       enemy.attackTimer -= dt;
       if (enemy.attackTimer <= 0) {
         takeDamage(game, definition.damage, target, definition.penetration);
-        game.threatActions.push({ type: enemy.type, from: { x: enemy.x, y: 1.3, z: enemy.z }, to: { x: target.x, y: target.id === 'player' ? 1 : target.height / 2, z: target.z } });
+        game.threatActions.push({ type: enemy.type, from: { x: enemy.x, y: 1.3, z: enemy.z }, to: { x: target.x, y: target.height / 2, z: target.z } });
         enemy.burst = (enemy.burst ?? 0) + 1;
         enemy.attackTimer = enemy.type === 'ioc' && enemy.burst % 3 !== 0 ? 0.35 : definition.interval * (enraged ? 0.75 : 1);
       }
     }
   }
-  if (game.core <= 0 || game.budget <= 0 || game.assets.some((asset) => asset.health <= 0)) {
+  if (getDatacenterStatus(game).health <= 0) {
     game.status = 'lost';
     return;
   }

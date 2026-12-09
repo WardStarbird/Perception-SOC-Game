@@ -5,14 +5,14 @@ import { getMissionBeat, getDebriefInsight } from '../src/story.js';
 function mission(overrides = {}) {
   return {
     status: 'running', mode: 'mission', wave: 1, kills: 0,
-    core: 100, budget: 10_000, focusTargetId: null, nextWave: 0,
+    core: 100, focusTargetId: null, nextWave: 0,
     assets: [{ id: 'identity', health: 100 }, { id: 'app', health: 100 }],
     enemies: [], stats: {}, ...overrides,
   };
 }
 
 test('narration explains the marked technique instead of asking the player to choose an unrelated target', () => {
-  const game = { status: 'running', budget: 10000, core: 100, assets: [], enemies: [{ id: 1, type: 'ioc' }, { id: 2, type: 'swarm' }], focusTargetId: 1 };
+  const game = { status: 'running', core: 100, assets: [], enemies: [{ id: 1, type: 'ioc' }, { id: 2, type: 'swarm' }], focusTargetId: 1 };
   assert.equal(getMissionBeat(game).id, 'identity');
   game.focusTargetId = 2;
   assert.equal(getMissionBeat(game).id, 'foothold');
@@ -20,7 +20,7 @@ test('narration explains the marked technique instead of asking the player to ch
 
 test('the orchestrator gets a readable arrival before its fictional adaptation callouts', () => {
   const game = {
-    status: 'running', time: 201, budget: 10000, core: 100, assets: [],
+    status: 'running', time: 201, core: 100, assets: [],
     enemies: [{ id: 1, type: 'boss', spawnedAt: 200 }],
     adversary: { revision: 1, changedAt: 200, reason: 'bypass-shield' },
   };
@@ -31,7 +31,7 @@ test('the orchestrator gets a readable arrival before its fictional adaptation c
 
 test('radio acknowledges a commanded shield instead of asking players to click a cooling ability', () => {
   const game = {
-    status: 'running', budget: 10000, core: 100, assets: [],
+    status: 'running', core: 100, assets: [],
     enemies: [{ id: 1, type: 'ioc' }], focusTargetId: 1,
     shields: { identity: { strength: 80, time: 7 } }, abilityCooldowns: { blue: 15, green: 0 },
   };
@@ -46,13 +46,12 @@ test('terminal and paused states outrank combat and practice instructions', () =
   const combat = mission({ enemies: [{ id: 1, type: 'boss', health: 100 }], core: 10 });
   assert.equal(getMissionBeat({ ...combat, status: 'won' }).id, 'won');
   assert.equal(getMissionBeat({ ...combat, status: 'lost' }).id, 'lost');
-  assert.equal(getMissionBeat({ ...combat, status: 'lost', budget: 0 }).id, 'budgetLost');
   assert.equal(getMissionBeat({ ...combat, status: 'paused', mode: 'training' }).id, 'paused');
 });
 
-test('the most damaged critical service takes priority over the orchestrator and low budget', () => {
+test('the most damaged critical service takes priority over the orchestrator', () => {
   const game = mission({
-    budget: 500, core: 35, enemies: [{ id: 1, type: 'boss', health: 100 }],
+    core: 35, enemies: [{ id: 1, type: 'boss', health: 100 }],
     assets: [{ id: 'identity', health: 12 }, { id: 'app', health: 20 }],
   });
   assert.equal(getMissionBeat(game).id, 'identityCritical');
@@ -60,9 +59,8 @@ test('the most damaged critical service takes priority over the orchestrator and
   assert.equal(getMissionBeat(game).id, 'appCritical');
   game.assets[1].health = 36;
   assert.equal(getMissionBeat(game).id, 'coreCritical');
+  assert.match(getMissionBeat(game).title, /datacenter/);
   game.core = 36;
-  assert.equal(getMissionBeat(game).id, 'budget');
-  game.budget = 2501;
   assert.equal(getMissionBeat(game).id, 'boss');
 });
 
@@ -114,13 +112,35 @@ test('a live mark is acknowledged; stale marks and empty waves get actionable tr
   assert.equal(getMissionBeat(game).id, 'progress');
 });
 
-test('optional practice follows its step and pulse substep without requiring a live mission', () => {
+test('guided training follows its step and pulse substep without requiring a live mission', () => {
   const steps = ['practiceMove', 'practiceMark', 'practiceShield', 'practiceRepair', 'practiceSwarm', 'practicePause', 'practiceReady'];
   for (const [trainingStep, id] of steps.entries()) {
     assert.equal(getMissionBeat(mission({ mode: 'training', trainingStep, core: 1 })).id, id);
   }
   assert.equal(getMissionBeat(mission({ mode: 'training', trainingStep: 1, trainingCombatPhase: 'pulse' })).id, 'practicePulse');
   assert.equal(getMissionBeat(mission({ mode: 'training', trainingStep: 99 })).id, 'practiceMove');
+  assert.match(getMissionBeat(mission({ mode: 'training', trainingStep: 4 })).hint, /press 1/);
+});
+
+test('training acknowledges the Identity shield and teaches paused inspection before Resume', () => {
+  const game = mission({
+    mode: 'training', trainingStep: 2,
+    teamOrders: { blue: { targetId: 'identity', time: 8 } },
+    shields: { identity: { strength: 80, time: 8 } },
+  });
+  assert.equal(getMissionBeat(game).id, 'practiceShielded');
+  assert.match(getMissionBeat(game).line, /intercept/);
+  game.teamOrders.blue.targetId = 'core';
+  assert.equal(getMissionBeat(game).id, 'practiceShield');
+  game.teamOrders.blue.targetId = 'identity';
+  game.shields.identity.time = 0;
+  assert.equal(getMissionBeat(game).id, 'practiceShield');
+  game.trainingStep = 5;
+  assert.equal(getMissionBeat(game).hint, 'Click Pause.');
+  game.status = 'paused';
+  assert.match(getMissionBeat(game).hint, /inspect its label/);
+  game.trainingInspected = true;
+  assert.equal(getMissionBeat(game).hint, 'Click Resume.');
 });
 
 test('narrative selection is deterministic, read-only, concise, and safe before initialization', () => {
@@ -137,7 +157,6 @@ test('narrative selection is deterministic, read-only, concise, and safe before 
 
   const scenarios = [
     {}, ...['paused', 'won', 'lost'].map((status) => mission({ status })),
-    mission({ status: 'lost', budget: 0 }), mission({ budget: 2000 }),
     ...['identity', 'app'].map((id) => mission({ assets: [{ id, health: 10 }] })),
     mission({ core: 10 }), mission({ nextWave: 1 }), mission({ wave: 3 }),
     mission({ kills: 1 }), mission({ enemies: [{ id: 1, type: 'ttp' }] }),
@@ -149,6 +168,14 @@ test('narrative selection is deterministic, read-only, concise, and safe before 
     })),
     ...Array.from({ length: 7 }, (_, trainingStep) => mission({ mode: 'training', trainingStep })),
     mission({ mode: 'training', trainingStep: 1, trainingCombatPhase: 'pulse' }),
+    mission({
+      mode: 'training', trainingStep: 2,
+      teamOrders: { blue: { targetId: 'identity', time: 8 } },
+      shields: { identity: { strength: 80, time: 8 } },
+    }),
+    ...[false, true].map((trainingInspected) => mission({
+      mode: 'training', trainingStep: 5, status: 'paused', trainingInspected,
+    })),
   ];
   for (const scenario of scenarios) {
     const narrative = getMissionBeat(scenario);
@@ -159,7 +186,6 @@ test('narrative selection is deterministic, read-only, concise, and safe before 
 });
 
 test('debrief identifies what failed without claiming a successful defense', () => {
-  assert.match(getDebriefInsight(mission({ status: 'lost', budget: 0 })), /ran out of budget/);
   assert.match(getDebriefInsight(mission({ status: 'lost', assets: [{ id: 'identity', health: 0 }] })), /Identity went offline/);
   assert.match(getDebriefInsight(mission({ status: 'lost', assets: [{ id: 'app', health: 0 }] })), /app went offline/);
   assert.match(getDebriefInsight(mission({ status: 'lost', core: 0 })), /core went offline/);
@@ -173,6 +199,5 @@ test('a win only credits support actions that actually changed health or blocked
   assert.doesNotMatch(getDebriefInsight({ ...won, stats: { blueCommands: 8, greenCommands: 8 } }), /shields absorbed|Recovery helped/);
   assert.match(getDebriefInsight({ ...won, stats: { shielded: 1 } }), /shields absorbed/);
   assert.match(getDebriefInsight({ ...won, stats: { repaired: 1 } }), /Recovery helped/);
-  assert.match(getDebriefInsight({ ...won, stats: { greenBudgetRecovered: 1 } }), /Recovery helped/);
   assert.match(getDebriefInsight({ ...won, stats: { shielded: 1, repaired: 1 } }), /protection and recovery/);
 });

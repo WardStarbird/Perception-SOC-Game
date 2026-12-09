@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://wardstarbird.github.io/Perception-SOC-Game/"><strong>PLAY IN YOUR BROWSER</strong></a>
   &nbsp; / &nbsp;
-  <a href="https://github.com/WardStarbird/Perception-SOC-Game/releases/download/v0.2.0/Glasshouse-Signal-War-Windows-x64.exe"><strong>DOWNLOAD WINDOWS .EXE</strong></a>
+  <a href="https://github.com/WardStarbird/Perception-SOC-Game/releases/download/v0.3.0/Glasshouse-Signal-War-Windows-x64.exe"><strong>DOWNLOAD WINDOWS .EXE</strong></a>
   &nbsp; / &nbsp;
   <a href="https://github.com/WardStarbird/Perception-SOC-Game/fork"><strong>FORK THE GAME</strong></a>
 </p>
@@ -33,7 +33,7 @@ Your agents can help. **You choose the priorities.**
 | | Start playing |
 |---|---|
 | **Browser** | **[Launch the game](https://wardstarbird.github.io/Perception-SOC-Game/)**. No install or sign-in. Use a desktop browser with WebGL2 and graphics acceleration. |
-| **Windows** | **[Download the portable x64 executable](https://github.com/WardStarbird/Perception-SOC-Game/releases/download/v0.2.0/Glasshouse-Signal-War-Windows-x64.exe)**. Download, open, and play. The game and browser runtime are bundled; Node.js is not required. |
+| **Windows** | **[Download the portable x64 executable](https://github.com/WardStarbird/Perception-SOC-Game/releases/download/v0.3.0/Glasshouse-Signal-War-Windows-x64.exe)**. Download, open, and play. The game and browser runtime are bundled; Node.js is not required. |
 | **Source** | **[Fork this repository](https://github.com/WardStarbird/Perception-SOC-Game/fork)** and follow the developer quick start below. |
 
 ### Windows review build
@@ -41,7 +41,7 @@ Your agents can help. **You choose the priorities.**
 - **Windows 10/11, x64.** Portable application; no installer or administrator access is required.
 - Game assets work offline after download. Intelligence-source links open in your default browser.
 - **Unsigned preview:** Windows or your organization may warn about or block an unsigned executable. Verify the checksum and follow your organization's policy. Do not disable security controls; use the browser version if needed.
-- [Release notes and all downloads](https://github.com/WardStarbird/Perception-SOC-Game/releases/tag/v0.2.0) / [SHA-256 checksums](https://github.com/WardStarbird/Perception-SOC-Game/releases/download/v0.2.0/SHA256SUMS.txt).
+- [Release notes and all downloads](https://github.com/WardStarbird/Perception-SOC-Game/releases/tag/v0.3.0) / [SHA-256 checksums](https://github.com/WardStarbird/Perception-SOC-Game/releases/download/v0.3.0/SHA256SUMS.txt).
 
 ```powershell
 Get-FileHash .\Glasshouse-Signal-War-Windows-x64.exe -Algorithm SHA256
@@ -51,31 +51,37 @@ Compare the result with the release's `SHA256SUMS.txt`. A checksum verifies file
 
 ## How to play in 30 seconds
 
-1. Click **TAKE COMMAND**. The incident starts immediately.
+1. First time? Choose **LEARN TO PLAY** on the front page. Or **BEGIN INCIDENT** to jump in.
 2. **Click an intruder.** Kadji moves into range and your Red team focuses it.
 3. **Click Shield or Repair.** Support picks a destination; select an asset if you want to override it.
 4. **Click Swarm** when the pressure rises. Twenty-four extra agents join your response.
 5. **Pause whenever you want.** Inspect the threat, understand its technique, then resume.
 
-Keep **Identity, Public App, Core, and your Perception Budget** above zero through three story chapters. **Guided** is the default. **Practice** and **Challenge** are in Controls.
+Keep **Identity, Public App and Core** online through three story chapters. **Datacenter health** shows the weakest critical service. The front-page tutorial highlights one action at a time; it is safe, self-paced, and can be skipped. **Guided** is the default incident; **Challenge** is in Controls.
 
 | Action | Mouse-first | Optional shortcut |
 |---|---|---|
-| Move | Click the floor | Arrow keys / W A D X |
+| Move | Click the floor | WASD / arrow keys |
 | Focus fire | Click a threat or its label | — |
 | Breach Pulse | Click Pulse when targets are close | E |
 | Shield / repair | Click the team action | 2 / 3 |
-| Deploy 24 reinforcements | Click Swarm | S |
+| Deploy 24 reinforcements | Click Swarm | 1 |
 | Stop standing Red fire | Click Hold Red | Q |
 | Pause / inspect | Click Pause, then a threat | Space |
 
-**Your fictional $10,000 budget is both health and ammunition. Every fired SCU costs $6.** Those numbers are game rules, not product pricing.
+**Firing never reduces health.** Only hostile damage reduces critical-service integrity. Shielding absorbs damage; Green restores a chosen service. Heat and cooldowns govern the weapons.
+
+<details>
+  <summary>See the new title screen and guided tutorial</summary>
+  <p><img src="docs/images/title.png" alt="The cinematic GLASSHOUSE title scene, with Begin Incident and Learn to Play." width="100%" /></p>
+  <p><img src="docs/images/tutorial.png" alt="The safe tutorial highlights the next action and shows progress through six lessons." width="100%" /></p>
+</details>
 
 ## What makes the fight different?
 
 **An attack chain, not a shooting gallery.** Password spraying pressures Identity. Exposed applications become footholds. Web shells resist a quick cleanup. A fictional orchestrator changes its angle as you protect the organization.
 
-**Your AI, under your direction.** Standing Red agents follow your mark. Blue and Green support one destination at a time. Temporary swarms act autonomously and spend the same shared budget.
+**Your AI, under your direction.** Standing Red agents follow your mark. Blue and Green support one critical service at a time. Temporary swarms act autonomously.
 
 **Readable, not overwhelming.** Short radio beats explain what's happening. Threat intent, charge rings, tracked labels, and distinct silhouettes make the field legible. Detailed intelligence is optional.
 
@@ -88,6 +94,12 @@ Public Microsoft, MITRE, and Google reporting informs the lessons; the source ca
 Real Microsoft Perception roles also differ from the battlefield metaphor: Red scouts and maps exposure, Blue detects and investigates, Green prioritizes remediation and hardening, and humans approve high-impact work.
 
 **[Read the game guide, technique profiles, and sources](docs/GAME_GUIDE.md)**.
+
+## Tell us what to change
+
+Choose **Feedback** on the title screen, command header, or results screen. Describe what felt good, confusing, or broken, then review the prefilled GitHub report before submitting.
+
+No GitHub account? **Copy report** and send it to your presenter. Only game version and simulated state are included automatically, never tenant or account identifiers. **[Feedback and triage guide](docs/FEEDBACK.md)** / **[Open a player-feedback report](https://github.com/WardStarbird/Perception-SOC-Game/issues/new?template=player-feedback.md)**.
 
 ## Fork it. Make the next incident.
 
@@ -124,7 +136,7 @@ The desktop wrapper uses local bundled assets, a sandboxed renderer, context iso
 
 ### Validation and release automation
 
-Game, story, navigation, economy, graphics, and desktop-boundary tests run with `npm test`. A native-time, mouse-only reference playthrough completed the guided browser incident in **02:59**, without uncaught errors. Sampled desktop scenes retained over 76% unobstructed playfield.
+**71 automated tests** cover integrity, combat, story, controls, feedback, navigation, graphics and desktop boundaries. A native-time browser walkthrough completed the full tutorial, checked physical S/1 input and feedback, then won the guided incident in **02:57**, without uncaught errors. Automated reference runs are not customer completion-time or fun benchmarks.
 
 The [Pages workflow](.github/workflows/pages.yml) tests and publishes the browser game. The [Windows release workflow](.github/workflows/windows-release.yml) packages an executable and checksums for published version tags.
 

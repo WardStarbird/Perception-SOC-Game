@@ -3,11 +3,9 @@ const beats = {
   paused: ['KADJI / COMMAND', 'Time is yours', 'The floor can wait. Read the field, then choose your next move.', 'Inspect freely. Resume when ready.'],
   won: ['BLUE / COMMS', 'Still connected', 'Caldova stayed online. Its people can get back to work.', 'Read your response report.'],
   lost: ['GREEN / COMMS', 'We can learn from this', 'One service went dark. Find the turning point, then try a different response.', 'Read the debrief. Try again.'],
-  budgetLost: ['KADJI / COMMAND', 'The budget ran out', 'Damage and shots share one budget. This response has reached its limit.', 'Read the debrief. Try again.'],
-  budget: ['KADJI / COMMAND', 'Make each order count', 'Our health and shots share this budget. Focus fire instead of chasing every signal.', 'Mark one threat. Hold clears the mark.'],
   identityCritical: ['BLUE / COMMS', 'Keep the door open', 'Identity is close to going dark. People still need a way in.', 'Click Shield or Repair. Choose Identity to override.'],
   appCritical: ['GREEN / COMMS', 'Keep Caldova reachable', 'The public app is close to going dark. Give its people a way back.', 'Click Repair. Choose Public app to override.'],
-  coreCritical: ['BLUE / COMMS', 'The network is buckling', 'The core is close to going dark. Keep the rest of Caldova connected.', 'Click Shield or Repair. Choose Core to override.'],
+  coreCritical: ['BLUE / COMMS', 'The datacenter is buckling', 'The core is close to going dark. Keep the rest of Caldova connected.', 'Click Shield or Repair. Choose Core to override.'],
   boss: ['RED / COMMS', 'Cut the directing signal', 'One signal is directing the others. Break its hold on Caldova.', 'Mark the orchestrator. Swarm adds pressure.'],
   bossBypass: ['BLUE / COMMS', 'They changed the angle', 'The enemy changed its angle after your shield. Watch for pressure elsewhere.', 'Watch service health. Blue can buy time.'],
   bossRecovery: ['GREEN / COMMS', 'Recovery drew new pressure', 'The orchestrator is leaning into recovery. Keep repairs and focused fire working together.', 'Click Repair if needed. Keep Red focused.'],
@@ -23,10 +21,13 @@ const beats = {
   practiceMove: ['BLUE / PRACTICE', 'Find your feet', 'A safe floor. No mission pressure. Get comfortable moving around cover.', 'Click the floor beacon.'],
   practiceMark: ['RED / PRACTICE', 'Give us a mark', 'Point out the practice target. Kadji moves into range and Red follows your mark.', 'Click the practice target.'],
   practicePulse: ['RED / PRACTICE', 'Break the cluster', 'Grouped targets are a chance to act together. Pulse hits nearby threats.', 'Click Pulse, or press E.'],
-  practiceShield: ['BLUE / PRACTICE', 'Buy a moment', 'Blue protects a destination. One click chooses automatically; a selected service overrides it.', 'Click Shield, or press 2.'],
-  practiceRepair: ['GREEN / PRACTICE', 'Bring it back', 'The practice app needs repair. Green can help a service or recover some personal health.', 'Click Repair, or press 3.'],
-  practiceSwarm: ['RED / PRACTICE', 'Call your backup', 'Extra hands can change the fight. Their shots still use your simulated budget.', 'Click Swarm, or press S.'],
-  practicePause: ['BLUE / PRACTICE', 'Take all the time', "Pause, inspect, then resume. Looking at a threat while paused isn't an attack order.", 'Click Pause. Inspect a target. Resume.'],
+  practiceShield: ['BLUE / PRACTICE', 'Buy a moment', 'Blue can protect Identity from the incoming volley. Give the shield order first.', 'Click Shield, or press 2.'],
+  practiceShielded: ['BLUE / PRACTICE', 'Identity shielded', 'Your shield is ready. Watch it intercept the incoming volley.', 'Watch Identity.'],
+  practiceRepair: ['GREEN / PRACTICE', 'Bring it back', 'The practice app needs repair. Green restores integrity to one chosen service.', 'Click Repair, or press 3.'],
+  practiceSwarm: ['RED / PRACTICE', 'Call your backup', 'Extra hands can change the fight. Your swarm will contain five practice threats.', 'Click Swarm, or press 1.'],
+  practicePause: ['BLUE / PRACTICE', 'Take all the time', 'Pause the floor before reading the next threat.', 'Click Pause.'],
+  practiceInspect: ['BLUE / PRACTICE', 'Read the scout', "Time is stopped. Inspecting its label won't order an attack.", 'Click the scout to inspect its label.'],
+  practiceResume: ['BLUE / PRACTICE', 'Your next move', 'You inspected the threat without advancing the fight. Continue when ready.', 'Click Resume.'],
   practiceReady: ['BLUE / PRACTICE', 'Your floor, your call', "Practice is complete. Caldova's mission is ready whenever you are.", 'Click Take Command.'],
 };
 
@@ -53,10 +54,15 @@ function criticalService(game) {
 // Return a stable beat ID so the controller can announce only narrative changes, not every frame.
 function selectMissionBeat(game = {}) {
   if (game.status === 'won') return beat('won');
-  if (game.status === 'lost') return beat(game.budget <= 0 ? 'budgetLost' : 'lost');
-  if (game.status === 'paused') return beat('paused');
+  if (game.status === 'lost') return beat('lost');
+  if (game.status === 'paused') {
+    if (game.mode === 'training' && game.trainingStep === 5) return beat(game.trainingInspected ? 'practiceResume' : 'practiceInspect');
+    return beat('paused');
+  }
   if (game.mode === 'training') {
     if (game.trainingStep === 1 && game.trainingCombatPhase === 'pulse') return beat('practicePulse');
+    if (game.trainingStep === 2 && game.teamOrders?.blue?.targetId === 'identity' &&
+      game.teamOrders.blue.time > 0 && game.shields?.identity?.time > 0 && game.shields.identity.strength > 0) return beat('practiceShielded');
     const steps = ['practiceMove', 'practiceMark', 'practiceShield', 'practiceRepair', 'practiceSwarm', 'practicePause', 'practiceReady'];
     return beat(steps[game.trainingStep] ?? 'practiceMove');
   }
@@ -64,7 +70,6 @@ function selectMissionBeat(game = {}) {
 
   const critical = criticalService(game);
   if (critical) return beat(`${critical}Critical`);
-  if (Number.isFinite(game.budget) && game.budget <= 2500) return beat('budget');
 
   const enemies = livingEnemies(game);
   const boss = enemies.find((enemy) => enemy.type === 'boss');
@@ -112,7 +117,6 @@ export function getMissionBeat(game = {}) {
 
 export function getDebriefInsight(game = {}) {
   if (game.status === 'lost') {
-    if (game.budget <= 0) return 'Your response ran out of budget. Focus one threat at a time; each fired shot costs a simulated $6.';
     const failed = (game.assets ?? []).find((asset) => asset.health <= 0);
     if (failed?.id === 'identity') return 'Identity went offline. Protect the login gateway before the volley; repair after the impact.';
     if (failed?.id === 'app') return 'The public app went offline. Break the foothold early, then give Green room to repair.';
@@ -122,7 +126,7 @@ export function getDebriefInsight(game = {}) {
   if (game.status !== 'won') return 'Your response is still unfolding. Keep Caldova connected, one decision at a time.';
 
   const stats = game.stats ?? {};
-  const recovered = stats.repaired > 0 || stats.greenBudgetRecovered > 0;
+  const recovered = stats.repaired > 0;
   if (stats.shielded > 0 && recovered) return "Caldova's logins, public app, and core stayed online. You paired pressure with protection and recovery.";
   if (stats.shielded > 0) return 'Caldova stayed online. Your shields absorbed damage while Red contained the attack.';
   if (recovered) return 'Caldova stayed online. Recovery helped your response endure the attack.';

@@ -38,4 +38,8 @@ function resolveAssetPath(value, root) {
   return filename;
 }
 
-module.exports = { isInternalUrl, isAllowedExternalUrl, resolveAssetPath };
+function canWriteClipboard(permission, url) {
+  return permission === 'clipboard-sanitized-write' && isInternalUrl(url);
+}
+
+module.exports = { isInternalUrl, isAllowedExternalUrl, resolveAssetPath, canWriteClipboard };

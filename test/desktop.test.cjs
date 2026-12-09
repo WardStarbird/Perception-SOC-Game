@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { isInternalUrl, isAllowedExternalUrl, resolveAssetPath } = require('../desktop/security.cjs');
+const { isInternalUrl, isAllowedExternalUrl, resolveAssetPath, canWriteClipboard } = require('../desktop/security.cjs');
 
 test('bundled game pages, scripts and encoded asset names resolve only below the asset root', () => {
   const root = path.resolve('test-game-assets');
@@ -33,4 +33,12 @@ test('external links require approved HTTPS hosts without credentials or alterna
   ]) assert.equal(isAllowedExternalUrl(url), false, url);
   assert.equal(isInternalUrl('glasshouse://game/?review=1'), true);
   assert.equal(isInternalUrl('glasshouse://game:80/'), false);
+});
+
+test('feedback may write sanitized text only from the game; clipboard reads and other permissions remain denied', () => {
+  assert.equal(canWriteClipboard('clipboard-sanitized-write', 'glasshouse://game/'), true);
+  assert.equal(canWriteClipboard('clipboard-read', 'glasshouse://game/'), false);
+  assert.equal(canWriteClipboard('media', 'glasshouse://game/'), false);
+  assert.equal(canWriteClipboard('clipboard-sanitized-write', 'https://github.com/'), false);
+  assert.equal(canWriteClipboard('clipboard-sanitized-write', undefined), false);
 });

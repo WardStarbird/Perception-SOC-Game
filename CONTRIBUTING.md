@@ -36,7 +36,7 @@ The desktop toolchain targets portable Windows, not Squirrel or macOS installers
 
 - The game remains easy to enter and playable with a mouse.
 - Important information is readable; optional detail stays optional.
-- Existing budget, pause, support, and navigation behavior remains intact unless the PR explicitly changes it.
+- Existing datacenter-health, pause, support, and navigation behavior remains intact unless the PR explicitly changes it.
 - Relevant tests cover new behavior, and the build passes.
 - Screenshots and logs contain no personal or customer data.
 
