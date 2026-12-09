@@ -1,13 +1,22 @@
 {
   "name": "project-perception",
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "description": "Glasshouse: Signal War, a story-led cybersecurity game",
+  "author": "WardStarbird",
+  "license": "UNLICENSED",
   "private": true,
   "type": "module",
+  "main": "desktop/main.cjs",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node --test"
+    "test": "node --test",
+    "desktop": "install-electron && npm run build -- --base=./ && electron .",
+    "build:windows": "npm run build -- --base=./ && electron-builder --win portable --x64 --publish never"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5",
@@ -16,6 +25,13 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0",
     "vite": "^8.4.0"
+  },
+  "overrides": {
+    "@electron/asar": "4.3.4",
+    "minimatch@>=7.0.0 <=11.0.7": "11.0.10",
+    "tar": "8.0.5"
   }
 }

@@ -1,0 +1,19 @@
+appId: io.github.wardstarbird.glasshouse
+productName: Glasshouse Signal War
+executableName: Glasshouse
+asar: true
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**/*
+  - desktop/**/*
+  - package.json
+win:
+  target:
+    - target: portable
+      arch: [x64]
+  icon: build/icon.ico
+  artifactName: Glasshouse-Signal-War-Windows-x64.exe
+portable:
+  requestExecutionLevel: user

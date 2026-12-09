@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="470" viewBox="0 0 1600 470" role="img" aria-labelledby="title description">
+  <title id="title">GLASSHOUSE: Signal War</title>
+  <desc id="description">Your AI. Their AI. Your call. An original Caldova cybersecurity game.</desc>
+  <defs>
+    <linearGradient id="night"><stop stop-color="#07111f"/><stop offset="1" stop-color="#13293f"/></linearGradient>
+    <linearGradient id="crystal" x2="1" y2="1"><stop stop-color="#f3eee1"/><stop offset=".45" stop-color="#62ddf3"/><stop offset="1" stop-color="#22516f"/></linearGradient>
+    <pattern id="grid" width="62" height="62" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><path d="M62 0H0v62" fill="none" stroke="#62ddf3" stroke-opacity=".055"/></pattern>
+  </defs>
+  <rect width="1600" height="470" rx="20" fill="url(#night)"/>
+  <rect width="1600" height="470" rx="20" fill="url(#grid)"/>
+  <path d="M52 56v358" stroke="#ffcc7b" stroke-opacity=".65"/>
+  <text x="88" y="88" fill="#ffcc7b" font-family="Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="5">CALDOVA / PERCEPTION</text>
+  <text x="80" y="212" fill="#f3eee1" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="105" letter-spacing="-3">GLASSHOUSE</text>
+  <text x="87" y="277" fill="#ffcc7b" font-family="Arial,sans-serif" font-weight="700" font-size="42" letter-spacing="12">SIGNAL WAR</text>
+  <text x="89" y="359" fill="#d2e0e9" font-family="Arial,sans-serif" font-size="27" letter-spacing="2">YOUR AI. THEIR AI. YOUR CALL.</text>
+  <text x="90" y="404" fill="#8ca9bf" font-family="Arial,sans-serif" font-size="17">A story-led, isometric cybersecurity game.</text>
+  <g transform="translate(1180 230)">
+    <path d="m0-192 183 105v205L0 222l-183-104V-87Z" fill="#07111f" fill-opacity=".4" stroke="#62ddf3" stroke-opacity=".22"/>
+    <ellipse cy="111" rx="181" ry="78" fill="none" stroke="#62ddf3" stroke-opacity=".16"/>
+    <ellipse cy="111" rx="139" ry="59" fill="none" stroke="#ffcc7b" stroke-opacity=".55"/>
+    <path d="m0-158 88 151L0 139-88-7Z" fill="url(#crystal)" stroke="#d7f6fb" stroke-width="2"/>
+    <path d="M0-158V139L88-7Z" fill="#62ddf3" fill-opacity=".28"/>
+    <path d="m-88-7 88 25L88-7M0 18v121" fill="none" stroke="#f3eee1" stroke-width="2"/>
+    <path d="M-183-87-88-7m271 125L88-7M0 222v-83" fill="none" stroke="#62ddf3" stroke-opacity=".4"/>
+    <circle cx="-183" cy="-87" r="7" fill="#ff887d"/>
+    <circle cx="183" cy="118" r="7" fill="#62ddf3"/>
+    <circle cy="222" r="7" fill="#8de0ae"/>
+  </g>
+  <path d="m1480 82 18 42-37-9Z" fill="#f04c9f" fill-opacity=".75"/>
+  <path d="m1440 340 30 30-42 9Z" fill="#9a8dff" fill-opacity=".55"/>
+</svg>
