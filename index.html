@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#030b07" />
+    <link rel="icon" href="data:," />
+    <title>Caldova: Perception</title>
+  </head>
+  <body class="title-mode">
+    <main id="app">
+      <canvas id="world" tabindex="0" aria-label="Isometric Caldova SOC. Click the floor to move Kadji. Click a threat to mark it for Red."></canvas>
+      <div class="vignette" aria-hidden="true"></div>
+      <header class="masthead" data-hud-surface>
+        <a class="wordmark" href="./" aria-label="Caldova home"><span class="brand-mark">C</span> CALDOVA</a>
+        <nav class="header-actions" aria-label="Field tools"><span id="mode-name">SOC</span><button id="intel-button" type="button">Intel <kbd>I</kbd></button><button id="help-button" type="button">Controls <kbd>H</kbd></button></nav>
+      </header>
+      <section id="title-screen" class="title-screen" aria-labelledby="game-title">
+        <h1 id="game-title">CALDOVA:<span>PERCEPTION</span></h1>
+        <p>You are Kadji Bell.<br />Keep Caldova online.</p>
+        <button id="train" class="primary-button" type="button" disabled>ENTER SOC</button>
+        <div class="title-links"><button id="title-intel" type="button">Intel</button><button id="title-help" type="button">Controls</button></div>
+        <small>Fictional simulation</small>
+      </section>
+      <aside class="render-status" aria-live="polite"><p id="scene-loading">Loading the 3D SOC...</p><p id="graphics-status" hidden>Standard lighting is active. The full game is available without cinematic bloom.</p></aside>
+
+      <section id="hud" hidden aria-label="Field controls">
+        <section class="objective" data-hud-surface><div class="eyebrow"><span id="wave-label"></span> <time id="mission-time">00:00</time></div><h2 id="wave-title"></h2><p id="threat-count"></p></section>
+        <nav class="asset-rail" aria-label="Choose a support destination" data-hud-surface>
+          <button class="asset-button" data-asset="identity" type="button"><span>Identity</span><b id="identity-value">100%</b><span class="meter"><i id="identity-meter"></i></span></button>
+          <button class="asset-button" data-asset="app" type="button"><span>Apps</span><b id="app-value">100%</b><span class="meter"><i id="app-meter"></i></span></button>
+          <button class="asset-button" data-asset="core" type="button"><span>Core</span><b id="core-value">100%</b><span class="meter"><i id="core-meter"></i></span></button>
+        </nav>
+        <div class="view-tools" data-hud-surface><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="zoom-out" type="button" aria-label="Zoom out">&minus;</button><button id="center-camera" type="button" aria-label="Center on Kadji">KB</button></div>
+        <button class="budget-card" data-asset="player" type="button" title="Kadji's simulated health budget. Every fired SCU costs $6. Select Kadji here for personal shielding or recovery." data-hud-surface><small>Kadji / Perception Budget</small><strong id="budget-value">$10,000</strong><span class="meter"><i id="budget-meter"></i></span><span id="budget-delta">Health + SCUs / simulated</span></button>
+        <aside id="training-panel" class="radio-hint" hidden aria-label="Blue's current instruction" data-hud-surface><span class="eyebrow">BLUE <span id="training-step-count"></span></span><h2 id="training-title"></h2><p id="training-copy"></p><button id="deploy-from-training" class="primary-button" type="button" hidden>PROTECT AGAINST A THREAT</button></aside>
+        <div class="command-dock" data-hud-surface>
+          <div class="command-buttons">
+            <button id="red-command" class="command red" type="button" title="Breach Pulse: hit nearby threats and bypass armor"><kbd>E</kbd><span class="skill-icon" aria-hidden="true">/</span><strong>Pulse</strong><small id="red-cooldown">Ready</small></button>
+            <button id="blue-command" class="command blue" type="button" title="Shield the chosen destination for eight seconds"><kbd>2</kbd><span class="skill-icon" aria-hidden="true">[ ]</span><strong>Shield</strong><small id="blue-cooldown">Ready</small></button>
+            <button id="green-command" class="command green" type="button" title="Repair the chosen asset, or recover Kadji's health"><kbd>3</kbd><span class="skill-icon" aria-hidden="true">+</span><strong>Repair</strong><small id="green-cooldown">Ready</small></button>
+            <button id="swarm-command" class="command red" type="button" title="24 temporary Red reinforcements. Their shots use your simulated budget."><kbd>S</kbd><span class="skill-icon" aria-hidden="true">///</span><strong>Swarm</strong><small id="swarm-cooldown">Ready</small></button>
+          </div>
+          <div class="dock-footer"><span id="hero-action">Mark a threat</span><button id="hold-red" type="button" title="Clear the Red mark. Summoned swarms remain autonomous." hidden>Hold Red <kbd>Q</kbd></button><span id="weapon-state" hidden>Cooling</span><span class="heat-track" aria-label="Carbine heat"><i id="heat-meter"></i></span><button id="pause" type="button">Pause <kbd>Space</kbd></button></div>
+        </div>
+        <p id="notice" class="notice" role="status" data-hud-surface></p>
+      </section>
+      <div id="world-labels"><div id="hero-label" class="hero-label" hidden>KADJI BELL</div><button id="training-marker" class="world-marker" type="button" hidden>MOVE HERE <span>&darr;</span></button><div id="move-marker" class="move-marker" hidden>MOVE</div></div>
+      <div id="threat-labels" aria-label="Threat marks"></div>
+      <aside id="pause-screen" class="pause-banner" hidden aria-label="Tactical pause" data-hud-surface><strong>PAUSED</strong><span>Click to inspect. Orders wait.</span><button id="resume" type="button">Resume <kbd>Space</kbd></button></aside>
+
+      <dialog id="intel-dialog" aria-labelledby="inspect-title">
+        <button id="close-intel" class="close-button" type="button" aria-label="Close intel">&times;</button>
+        <span class="eyebrow blue-text">BLUE / INTELLIGENCE</span><h2 id="inspect-title">Onyx Sleet</h2><span id="inspect-ttp" class="intel-label"></span>
+        <p id="inspect-fact"></p><p id="inspect-copy"></p><p id="inspect-counter" class="counter-advice"></p><p id="attack-queued" class="fine-print" hidden>Attack queued. Resume to execute.</p>
+        <div class="intel-actions"><button id="focus-threat" class="secondary-button" type="button" hidden>Mark for Red</button><button id="hold-red-intel" class="secondary-button" type="button" hidden>Hold Red / Q</button><button id="intel-resume" class="primary-button" type="button" hidden>RESUME</button></div>
+        <details><summary>Threats in the field</summary><div id="threat-list" class="threat-list"></div></details>
+        <details id="dossier"><summary>Onyx Sleet &amp; ARTEX dossier</summary><p>Onyx Sleet is the actor, also tracked as Andariel / G0138. ARTEX is tooling context. ATT&amp;CK IDs describe real techniques, not the fictional armor, shields, or boss powers in this game.</p><div id="brief-threats" class="brief-threats" aria-label="Technique dossier"></div><span id="brief-ttp" class="intel-label"></span><h3 id="brief-threat-title"></h3><p id="brief-threat-copy"></p><p id="brief-counter"></p><div class="source-links"><a href="https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/" target="_blank" rel="noopener noreferrer">Microsoft Threat Intelligence / ARTEX</a><a href="https://www.microsoft.com/en-us/security/blog/2026/10/29/tracking-ai-adoption-in-north-korean-threat-actor-tradecraft/" target="_blank" rel="noopener noreferrer">Microsoft / Onyx Sleet reporting</a><a href="https://attack.mitre.org/groups/G0138/" target="_blank" rel="noopener noreferrer">MITRE ATT&amp;CK / Andariel</a></div></details>
+        <p class="fine-print">Real public intelligence, fictional combat. Costs are game assumptions, not product pricing or a protection promise.</p>
+      </dialog>
+      <dialog id="help-dialog" aria-labelledby="controls-title">
+        <button id="close-help" class="close-button" type="button" aria-label="Close controls">&times;</button><span class="eyebrow">FIELD GUIDE</span><h2 id="controls-title">You lead. They support.</h2>
+        <dl class="controls-list"><dt>Click the floor</dt><dd>Move Kadji around cover.</dd><dt>Click a threat</dt><dd>Mark it. Kadji approaches; Red focuses it.</dd><dt>Q / Hold Red</dt><dd>Clear the mark and stop standing Red fire. Summoned swarms remain autonomous.</dd><dt>E / 2 / 3 / S</dt><dd>Pulse / targeted Shield / targeted Repair / autonomous Swarm.</dd><dt>Choose a destination</dt><dd>Select Identity, Apps, Core, or Kadji's budget. Then call Blue or Green.</dd><dt>Space / P / Escape</dt><dd>Pause. Clicking a threat now only inspects it. Mark explicitly to queue an attack.</dd><dt>Arrow keys / W A D X</dt><dd>Direct movement. X moves backward; S is the swarm.</dd><dt>Wheel / + and minus</dt><dd>Zoom. KB centers on Kadji.</dd></dl>
+        <div class="options-row"><label for="difficulty">Next operation</label><select id="difficulty"><option value="guided">Guided</option><option value="challenge">Challenge</option></select></div>
+        <div class="options-row"><span>Kadji auto-fire</span><button id="auto-attack" type="button" aria-pressed="false">Off <kbd>F</kbd></button></div>
+        <button id="deploy" class="secondary-button" type="button" disabled>Skip practice / deploy mission</button>
+        <p class="fine-print">$10,000 is your simulated health budget. Each fired SCU costs $6. Blue does not refund shots; Green can recover a limited amount when you choose Kadji. No real attacks or billing occur.</p>
+      </dialog>
+      <section id="result-screen" class="result-screen" hidden aria-labelledby="result-title">
+        <div class="debrief"><span id="result-label" class="eyebrow"></span><h2 id="result-title">CALDOVA ONLINE.</h2><p id="result-description"></p>
+          <div class="result-ledger"><span>Time<b id="result-time"></b></span><span>Budget left<b id="result-budget"></b></span><span>SCU spend<b id="result-spend"></b></span></div>
+          <div class="launch-actions"><button id="restart" class="primary-button" type="button">PLAY AGAIN</button><button id="result-training" class="secondary-button" type="button">ENTER SOC</button></div>
+          <details><summary>Response report</summary><div class="team-results"><div><small>RED / CONTAINMENT</small><strong id="result-red"></strong><p>You chose the priorities.</p></div><div><small>BLUE / INTERCEPTION</small><strong id="result-blue"></strong><p id="result-blue-detail"></p></div><div><small>GREEN / RECOVERY</small><strong id="result-green"></strong><p id="result-green-detail"></p></div></div><div id="result-ttps" class="result-ttps"></div><p class="fine-print">Boss powers are fictional. Reported actor techniques remain in Blue's dossier.</p></details>
+          <button id="result-briefing" class="text-button" type="button">Return to title</button>
+        </div>
+      </section>
+      <div id="fatal" class="fatal" role="alert" hidden></div>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
