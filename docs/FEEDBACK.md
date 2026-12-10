@@ -20,11 +20,29 @@ Use the [player feedback template](https://github.com/WardStarbird/Perception-SO
 
 ## How we incorporate it
 
-- Review the [open feedback queue](https://github.com/WardStarbird/Perception-SOC-Game/issues?q=is%3Aissue%20is%3Aopen%20label%3Afeedback).
-- Reproduce bugs and group duplicate/conflicting reports before changing the game.
-- Add `bug` or `enhancement`, agree on a focused change, and assign it to a release.
-- Link the implementation pull request or commit to the feedback issue.
-- Add a regression test where the behavior is testable; check the actual UI for UX changes.
-- Close the issue with the release/download link and invite the reporter to retry.
+Start each daily review with the **[feedback inbox and action queue](https://github.com/WardStarbird/Perception-SOC-Game/issues?q=is%3Aissue+is%3Aopen+label%3Afeedback-queue)**.
 
-Feedback is reviewed by maintainers. It does not automatically execute code, change game behavior, or trigger an AI to edit the repository.
+The [feedback workflow](../.github/workflows/feedback-queue.yml) refreshes **one rolling issue**, not a new issue every day. It runs daily at **17:15 UTC**, when feedback issues change, and on demand from Actions. GitHub can delay schedules or disable them in inactive repositories; check Actions if the queue's refresh timestamp stops advancing. Fork maintainers must enable Actions and scheduled workflows themselves.
+
+### Daily maintainer pass
+
+1. Read **Needs review**. Reproduce bugs and group duplicate or conflicting reports.
+2. Classify with `bug`, `enhancement`, or `accessibility`. Record a decision in a comment; add `triaged` once reviewed.
+3. Move accepted features, fixes, and UX updates to `planned`. Define the acceptance criteria, assign an owner, and choose a milestone when known.
+4. Add `in-progress` when implementation starts. Link the implementation pull request or commit.
+5. Add a regression test where behavior is testable; check the actual UI for UX changes.
+6. Close the report with a release/download link and invite the reporter to retry. Explain duplicate or declined reports rather than implying they shipped.
+
+| Queue section | Source issue state |
+|---|---|
+| Needs review | Open `feedback`, without a review or work-status label |
+| Planned features and updates | Open `feedback` + `planned` |
+| In progress | Open `feedback` + `in-progress` (takes precedence over `planned`) |
+| Reviewed / not yet committed | Open `feedback` + `triaged`, without a work-status label |
+| Recently closed | Closed `feedback` in the last 14 days; not necessarily shipped |
+
+Keep the `feedback` label on source reports. Remove `in-progress` to return work to Planned; remove both work-status labels to return it to Reviewed. The queue includes counts and links to complete filtered lists when a section has more than 15 entries.
+
+The queue body is generated. **Change labels, assignees, milestones, and comments on the source reports**, not its generated lists. Discussion in the queue's comments is preserved. The `feedback-queue` label identifies the managed inbox and should not be applied to unrelated issues.
+
+Automation lists public issue titles and status labels; it does not copy report bodies, send feedback to an LLM, approve suggestions, or implement changes. Maintainers still perform the daily review and choose what to ship.

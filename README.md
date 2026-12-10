@@ -77,6 +77,18 @@ Keep **Identity, Public App and Core** online through three story chapters. **Da
   <p><img src="docs/images/tutorial.png" alt="The safe tutorial highlights the next action and shows progress through six lessons." width="100%" /></p>
 </details>
 
+## Feedback: help build the next release
+
+[![Player feedback. Your signal. Our next mission. Send bugs, feature ideas and gameplay improvements.](docs/images/feedback.svg)](https://github.com/WardStarbird/Perception-SOC-Game/issues/new?template=player-feedback.md)
+
+**[SEND FEEDBACK](https://github.com/WardStarbird/Perception-SOC-Game/issues/new?template=player-feedback.md)** &nbsp; / &nbsp; **[DAILY INBOX & ACTION QUEUE](https://github.com/WardStarbird/Perception-SOC-Game/issues?q=is%3Aissue+is%3Aopen+label%3Afeedback-queue)** &nbsp; / &nbsp; [How we act on it](docs/FEEDBACK.md)
+
+**Found a bug? Want a new feature? Something confusing? Tell us.** Use the link above, or choose **Feedback** while playing to include your game context.
+
+> **Feedback becomes a visible plan.** An automated daily inbox collects reports. Maintainers review them, move accepted features and updates to **Planned**, track **In progress**, and close the loop with release links. Suggestions are not automatically approved or implemented.
+
+GitHub reports are public. No account? **Copy report** in the game and send it to your presenter. Only version and simulated state are included automatically; never include secrets or customer data.
+
 ## What makes the fight different?
 
 **An attack chain, not a shooting gallery.** Password spraying pressures Identity. Exposed applications become footholds. Web shells resist a quick cleanup. A fictional orchestrator changes its angle as you protect the organization.
@@ -94,12 +106,6 @@ Public Microsoft, MITRE, and Google reporting informs the lessons; the source ca
 Real Microsoft Perception roles also differ from the battlefield metaphor: Red scouts and maps exposure, Blue detects and investigates, Green prioritizes remediation and hardening, and humans approve high-impact work.
 
 **[Read the game guide, technique profiles, and sources](docs/GAME_GUIDE.md)**.
-
-## Tell us what to change
-
-Choose **Feedback** on the title screen, command header, or results screen. Describe what felt good, confusing, or broken, then review the prefilled GitHub report before submitting.
-
-No GitHub account? **Copy report** and send it to your presenter. Only game version and simulated state are included automatically, never tenant or account identifiers. **[Feedback and triage guide](docs/FEEDBACK.md)** / **[Open a player-feedback report](https://github.com/WardStarbird/Perception-SOC-Game/issues/new?template=player-feedback.md)**.
 
 ## Fork it. Make the next incident.
 
@@ -136,7 +142,7 @@ The desktop wrapper uses local bundled assets, a sandboxed renderer, context iso
 
 ### Validation and release automation
 
-**71 automated tests** cover integrity, combat, story, controls, feedback, navigation, graphics and desktop boundaries. A native-time browser walkthrough completed the full tutorial, checked physical S/1 input and feedback, then won the guided incident in **02:57**, without uncaught errors. Automated reference runs are not customer completion-time or fun benchmarks.
+**Automated tests** cover integrity, combat, story, controls, feedback, the daily action queue, navigation, graphics and desktop boundaries. A native-time browser walkthrough completed the full tutorial, checked physical S/1 input and feedback, then won the guided incident in **02:57**, without uncaught errors. Automated reference runs are not customer completion-time or fun benchmarks.
 
 The [Pages workflow](.github/workflows/pages.yml) tests and publishes the browser game. The [Windows release workflow](.github/workflows/windows-release.yml) packages an executable and checksums for published version tags.
 

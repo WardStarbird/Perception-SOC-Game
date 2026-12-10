@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="240" viewBox="0 0 1600 240" role="img" aria-labelledby="title description">
+  <title id="title">Player feedback: your signal, our next mission</title>
+  <desc id="description">Send bugs, feature ideas and gameplay improvements. Help shape the next release.</desc>
+  <defs>
+    <linearGradient id="night"><stop stop-color="#07111f"/><stop offset="1" stop-color="#17354a"/></linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0v40" fill="none" stroke="#62ddf3" stroke-opacity=".06"/></pattern>
+  </defs>
+  <rect width="1600" height="240" rx="12" fill="url(#night)"/>
+  <rect width="1600" height="240" rx="12" fill="url(#grid)"/>
+  <path d="M0 12v216" stroke="#62ddf3" stroke-width="12"/>
+  <circle cx="54" cy="50" r="7" fill="#62ddf3"/>
+  <text x="78" y="57" fill="#62ddf3" font-family="Arial,sans-serif" font-size="20" font-weight="700" letter-spacing="5">PLAYER FEEDBACK / NEXT RELEASE</text>
+  <text x="45" y="126" fill="#f3eee1" font-family="Arial Black,Arial,sans-serif" font-size="48" font-weight="900">YOUR SIGNAL. OUR NEXT MISSION.</text>
+  <text x="49" y="181" fill="#c1d5e0" font-family="Arial,sans-serif" font-size="26">Bugs. Feature ideas. Better gameplay. Build it with us.</text>
+  <path d="M1230 82h282l24 24v62h-306Z" fill="#ffcc7b"/>
+  <text x="1257" y="134" fill="#07111f" font-family="Arial,sans-serif" font-size="22" font-weight="800" letter-spacing="1">SEND FEEDBACK</text>
+  <path d="M1487 124h25m-10-10 10 10-10 10" fill="none" stroke="#07111f" stroke-width="3"/>
+</svg>

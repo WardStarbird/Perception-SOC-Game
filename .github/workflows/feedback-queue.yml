@@ -1,0 +1,36 @@
+name: Refresh feedback action queue
+
+on:
+  schedule:
+    - cron: '15 17 * * *'
+  workflow_dispatch:
+  issues:
+    types: [opened, edited, labeled, unlabeled, closed, reopened]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: feedback-queue
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: >-
+      github.event_name != 'issues' ||
+      (!contains(github.event.issue.labels.*.name, 'feedback-queue') &&
+      (contains(github.event.issue.labels.*.name, 'feedback') || github.event.label.name == 'feedback'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the queue tool
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Refresh the daily inbox and action list
+        run: node scripts/feedback-queue.js
+        env:
+          GH_TOKEN: ${{ github.token }}
