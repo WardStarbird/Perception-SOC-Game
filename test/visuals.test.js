@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { getFrameDelta, createIsometricCamera, positionIsometricCamera, resizeIsometricCamera, createCombatEffects, createAgentVisual, animateAgent, createThreatVisual, animateThreat, disposeVisual } from '../src/visuals.js';
 import { createDatacenter } from '../src/datacenter.js';
-import { ASSET_DEFINITIONS, OBSTACLES, ROLES, THREATS } from '../src/game.js';
+import { ASSET_DEFINITIONS, CORE_DEFINITION, OBSTACLES, ROLES, THREATS } from '../src/game.js';
+import { createDuelChamber } from '../src/duel-chamber.js';
+import { createAttackTell, updateAttackTell } from '../src/attack-tells.js';
 
 function snapshotPose(object) {
   const values = [];
@@ -35,6 +37,89 @@ function standardDatacenter() {
   scene.updateMatrixWorld(true);
   return { scene, environment, renderer };
 }
+
+test('attack tells visibly connect each archetype to its attacked resource and distinguish cables from sprays', () => {
+  for (const type of Object.keys(THREATS)) {
+    const tell = createAttackTell(type);
+    const enemy = { type, x: -8, z: -14, attacking: true, targetId: 'identity' };
+    const target = { x: -8, z: -7, height: 2.6 };
+    updateAttackTell(tell, enemy, target, 0.7, 0.1);
+    assert.ok(tell.visible);
+    for (const path of tell.userData.paths) {
+      assert.deepEqual(path.getPoint(0).toArray(), [-8, 1.3, -14]);
+      assert.ok(path.getPoint(1).distanceTo(new THREE.Vector3(-8, 1.3, -7)) < 0.81);
+    }
+    if (type === 'shell') assert.equal(tell.userData.cable.geometry.type, 'TubeGeometry');
+    if (type === 'ioc') {
+      assert.equal(tell.userData.paths.length, 3);
+      assert.equal(new Set(tell.userData.paths.map((path) => path.getPoint(1).toArray().join())).size, 3);
+    }
+    const pose = snapshotPose(tell);
+    updateAttackTell(tell, enemy, target, 0.7, 0);
+    assert.deepEqual(snapshotPose(tell), pose);
+    updateAttackTell(tell, enemy, target, 0.7, 0.2);
+    assert.notDeepEqual(snapshotPose(tell), pose);
+    updateAttackTell(tell, enemy, target, 0.7, 1, true);
+    const reduced = snapshotPose(tell);
+    updateAttackTell(tell, enemy, target, 0.7, 3, true);
+    assert.deepEqual(snapshotPose(tell), reduced);
+    enemy.attacking = false;
+    updateAttackTell(tell, enemy, target, 0, 0.1);
+    assert.equal(tell.visible, false);
+    disposeVisual(tell);
+  }
+});
+
+test('retargeting a web-shell cable releases its previous tube geometry', () => {
+  const tell = createAttackTell('shell');
+  const attacker = { x: 8, z: -15, attacking: true, targetId: 'app' };
+  updateAttackTell(tell, attacker, { x: 8, z: -7, height: 2.6 }, 0.5, 0.1);
+  let released = 0;
+  const previous = tell.userData.cable.geometry;
+  previous.addEventListener('dispose', () => released++);
+  updateAttackTell(tell, attacker, { x: 0, z: 0, height: 3.2 }, 0.5, 0.1);
+  assert.equal(released, 1);
+  assert.notEqual(tell.userData.cable.geometry, previous);
+  disposeVisual(tell);
+});
+
+test('Blue and Green rendered signals have strongly separated saturated hues', () => {
+  const blue = createAgentVisual('blue');
+  const green = createAgentVisual('green');
+  const a = blue.userData.halo.material.color.getHSL({});
+  const b = green.userData.halo.material.color.getHSL({});
+  const hueDistance = Math.min(Math.abs(a.h - b.h), 1 - Math.abs(a.h - b.h));
+  assert.ok(hueDistance > 0.3 && a.s > 0.65 && b.s > 0.65);
+  disposeVisual(blue); disposeVisual(green);
+});
+
+test('compact server signals use the same unique colors as their numbered health controls', () => {
+  const { scene, environment } = standardDatacenter();
+  const colors = new Set();
+  for (const asset of [CORE_DEFINITION, ...ASSET_DEFINITIONS]) {
+    const signal = environment.serviceSignals.get(asset.id);
+    assert.equal(signal.material.color.getHexString(), asset.color.slice(1));
+    assert.ok(signal.label.scale.x < 1, 'markers must not become large floating cards');
+    colors.add(signal.material.color.getHexString());
+  }
+  assert.equal(colors.size, 5);
+  environment.update(0, 0, [], 100, { wave: 1 });
+  assert.ok(environment.serviceSignals.get('data').material.opacity < 0.2);
+  environment.update(0, 0, [], 100, { wave: 2 });
+  assert.ok(environment.serviceSignals.get('data').material.opacity > 0.8);
+  disposeScene(scene);
+});
+
+test('the duel chamber has its own arena and only the Core as an interactive resource', () => {
+  const chamber = createDuelChamber();
+  assert.equal(chamber.group.visible, false);
+  assert.deepEqual(chamber.blockers.map((object) => object.userData.assetId), ['core']);
+  const bounds = new THREE.Box3().setFromObject(chamber.group);
+  assert.ok(bounds.max.x >= 16 && bounds.min.x <= -16);
+  const scene = new THREE.Scene();
+  scene.add(chamber.group);
+  disposeScene(scene);
+});
 
 test('startup and backwards frame timestamps cannot drive data paths outside their valid range', () => {
   const path = new THREE.CatmullRomCurve3([

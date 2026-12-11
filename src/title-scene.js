@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createAgentVisual, createThreatVisual } from './visuals.js';
+import { ROLES } from './game.js';
 
 const COLORS = {
   ink: 0x07111f, ivory: 0xf3eee1, cyan: 0x62ddf3, amber: 0xffcc7b,
@@ -54,7 +55,8 @@ export function createTitleScene({ aspect = 16 / 9, reducedMotion = false, envir
   const cyan = basic(COLORS.cyan, 1.35);
   const magenta = basic(COLORS.hostile, 1.25);
   const amber = basic(COLORS.amber, 0.85);
-  const mint = basic(COLORS.mint);
+  const mint = basic(ROLES.green.color);
+  const blueSignal = basic(ROLES.blue.color);
   const cyanEdge = material(new THREE.LineBasicMaterial({
     color: COLORS.cyan, transparent: true, opacity: 0.58,
   }));
@@ -158,7 +160,7 @@ export function createTitleScene({ aspect = 16 / 9, reducedMotion = false, envir
   hero.userData.legs[1].rotation.x = 0.12;
   hero.userData.tool.rotation.x = -0.15;
   hero.userData.tool.position.z = 0.4;
-  const blue = stageVisual(createAgentVisual('blue'), [-2.5, 0.03, -0.05], 1.19, 0.58);
+  const blue = stageVisual(createAgentVisual('blue'), [-2.6, 0.1, 1.45], 1.23, 0.58);
   blue.userData.spawn = 1;
   blue.userData.arms[0].rotation.x = -0.82;
   blue.userData.arms[1].rotation.x = -0.5;
@@ -203,7 +205,7 @@ export function createTitleScene({ aspect = 16 / 9, reducedMotion = false, envir
     const curve = new THREE.CatmullRomCurve3(points.map((point) => new THREE.Vector3(...point)));
     return add(name, geometry(new THREE.TubeGeometry(curve, 20, radius, 4, false)), surface, composition);
   }
-  signal('blue-holds-the-line', [[-2.65, 1.5, 0.45], [-1.8, 2.3, 0.2], [-0.2, 2.7, 0.1], [0.66, 2.7, 0]], cyan);
+  signal('blue-holds-the-line', [[-2.6, 1.5, 1.45], [-1.8, 2.3, 0.8], [-0.2, 2.7, 0.1], [0.66, 2.7, 0]], blueSignal);
   signal('green-restores-the-signal', [[0.65, 1.15, 2.2], [1.0, 1.7, 1.4], [0.66, 2.7, 0]], mint, 0.009);
   signal('hostile-intrusion', [[2.08, 3.0, -1.25], [1.5, 3.15, -0.5], [0.81, 2.7, 0]], magenta, 0.016);
   beam('severed-route-one', [-2.6, 0.035, 1.45], [-1.7, 0.035, 1.82], 0.02, 0.02, cyan);

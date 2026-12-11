@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ARENA_SIZE, ROLES, THREATS, OBSTACLES,
+  ARENA_SIZE, ROLES, THREATS, OBSTACLES, DIFFICULTIES, getWaveProgress, getActiveAssets, enterDuel,
   startGame as deployPlaybook, startTraining, TRAINING_GOAL, getTrainingInstruction,
   tickGame, fireShot, useAbility, useSwarm, selectRole, moveActor, wavePlan,
   issueMove, selectThreat, inspectThreat, clearThreatMark, selectAsset, getTargetInfo, getDatacenterStatus, getSuggestedSupportTarget, togglePause,
@@ -25,7 +25,8 @@ function holdSpawns(game) { game.spawnTimer = 1000; }
 test('all phases spawn completely and award the victory bonus only once', () => {
   const game = isolatedGame();
   let neutralized = 0;
-  for (let step = 0; step < 1000 && game.status === 'running'; step++) {
+  for (let step = 0; step < 4000 && ['running', 'awaiting-duel'].includes(game.status); step++) {
+    if (game.status === 'awaiting-duel') enterDuel(game);
     tickGame(game, 0.05);
     for (const threat of [...game.enemies]) {
       while (game.enemies.includes(threat)) {
@@ -36,8 +37,8 @@ test('all phases spawn completely and award the victory bonus only once', () => 
     }
   }
   assert.equal(game.status, 'won');
-  assert.equal(neutralized, [1, 2, 3].flatMap(wavePlan).length);
-  const expected = [1, 2, 3].flatMap(wavePlan).reduce((sum, type) => sum + THREATS[type].score, 1000);
+  assert.equal(neutralized, [1, 2, 3].flatMap((wave) => wavePlan(wave, game.difficulty)).length + 1);
+  const expected = [1, 2, 3].flatMap((wave) => wavePlan(wave, game.difficulty)).reduce((sum, type) => sum + THREATS[type].score, 1000 + THREATS.boss.score);
   assert.equal(game.score, expected);
   tickGame(game, 1);
   assert.equal(game.score, expected);
@@ -69,7 +70,7 @@ test('shots count successful fire including misses, preserve integrity, and obey
 
 test('datacenter health is the weakest critical integrity, with the core winning ties', () => {
   const game = isolatedGame();
-  assert.deepEqual(getDatacenterStatus(game), { health: 100, id: 'core', name: 'NETWORK CORE' });
+  assert.deepEqual(getDatacenterStatus(game), { health: 100, id: 'core', name: 'PERCEPTION CORE' });
   game.assets[0].health = 46;
   assert.deepEqual(getDatacenterStatus(game), { health: 46, id: 'identity', name: 'IDENTITY GATEWAY' });
   game.assets[1].health = 12;
@@ -94,7 +95,7 @@ test('weapon fire does not consume even the last integrity point', () => {
   assert.equal(game.shotsFired, 100);
   assert.equal(game.status, 'running');
   assert.equal(game.core, 1);
-  assert.deepEqual(game.assets.map((asset) => asset.health), [1, 1]);
+  assert.deepEqual(game.assets.map((asset) => asset.health), [1, 1, 1, 1]);
 });
 
 test('Red pulse is local, bypasses armor, and has an independent persistent cooldown', () => {
@@ -147,7 +148,7 @@ test('support requires an explicit destination and never consumes cooldown on a 
 
 test('support excludes the CISO and repair records only actual integrity restored', () => {
   const game = isolatedGame();
-  assert.deepEqual(Object.keys(game.shields).sort(), ['app', 'core', 'identity']);
+  assert.deepEqual(Object.keys(game.shields).sort(), ['app', 'backup', 'core', 'data', 'identity']);
   assert.throws(() => selectAsset(game, 'player'), /Unknown asset/);
   assert.throws(() => getTargetInfo(game, 'player'), /Unknown asset/);
   for (const role of ['blue', 'green']) {
@@ -159,7 +160,7 @@ test('support excludes the CISO and repair records only actual integrity restore
   useAbility(game, 'green', 'core');
   assert.equal(game.core, 100);
   assert.equal(game.stats.repaired, 10);
-  assert.deepEqual(game.assets.map((asset) => asset.health), [50, 50]);
+  assert.deepEqual(game.assets.map((asset) => asset.health), [50, 50, 50, 50]);
   game.abilityCooldowns.green = 0;
   useAbility(game, 'green', 'core');
   assert.equal(game.stats.repaired, 10);
@@ -350,7 +351,7 @@ test('temporary Red swarms fire autonomously without harming critical services a
   assert.ok(game.shotsFired > 0);
   assert.equal(game.shotsFired, game.swarmActions.length);
   assert.equal(game.core, 1);
-  assert.deepEqual(game.assets.map((asset) => asset.health), [1, 1]);
+  assert.deepEqual(game.assets.map((asset) => asset.health), [1, 1, 1, 1]);
   assert.equal(game.status, 'running');
 });
 
@@ -453,7 +454,7 @@ test('the playbook retains permanent role teams when a temporary swarm leaves', 
   assert.deepEqual(game.allies.map((ally) => ally.id), ids);
 });
 
-test('the guided opening creates simultaneous pressure on two different assets', () => {
+test('the opening creates simultaneous pressure on two different assets', () => {
   const game = deployPlaybook();
   advance(game, 4.1);
   assert.equal(game.enemies.length, 2);
@@ -461,7 +462,7 @@ test('the guided opening creates simultaneous pressure on two different assets',
   assert.ok(game.enemies[0].x < 0 && game.enemies[1].x > 0);
 });
 
-test('an unattended guided operation cannot clear itself', () => {
+test('an unattended Normal operation cannot clear itself', () => {
   const game = deployPlaybook();
   advance(game, 120);
   assert.equal(game.status, 'lost');
@@ -528,9 +529,11 @@ test('training demonstrates Pulse, a real shield interception, targeted repair, 
   assert.equal(fresh.shotsFired, 0);
 });
 
-test('directed play can still win the guided operation with local shielding and repair choices', () => {
-  const game = deployPlaybook();
-  for (let step = 0; step < 7200 && game.status === 'running'; step++) {
+for (const difficulty of Object.keys(DIFFICULTIES)) test(`human-paced directed play wins all three ${DIFFICULTIES[difficulty].name} waves`, (t) => {
+  const game = deployPlaybook('red', difficulty);
+  for (let step = 0; step < 7200 && ['running', 'awaiting-duel'].includes(game.status); step++) {
+    if (game.status === 'awaiting-duel') enterDuel(game);
+    if (step % 30 !== 0) { tickGame(game, 0.05); continue; }
     if (!game.enemies.some((entry) => entry.id === game.focusTargetId) && game.enemies.length) {
       const priority = [...game.enemies].sort((a, b) => THREATS[b.type].score - THREATS[a.type].score)[0];
       selectThreat(game, priority.id);
@@ -540,7 +543,7 @@ test('directed play can still win the guided operation with local shielding and 
     if (threatened && game.shields[threatened.id].strength < 20 && game.abilityCooldowns.blue === 0) {
       selectAsset(game, threatened.id); useAbility(game, 'blue');
     }
-    const damaged = ['core', 'identity', 'app'].map((id) => getTargetInfo(game, id)).sort((a, b) => a.health - b.health)[0];
+    const damaged = [getTargetInfo(game, 'core'), ...getActiveAssets(game)].sort((a, b) => a.health - b.health)[0];
     if (game.abilityCooldowns.green === 0 && damaged.health < 75) {
       selectAsset(game, damaged.id); useAbility(game, 'green');
     }
@@ -549,7 +552,97 @@ test('directed play can still win the guided operation with local shielding and 
     tickGame(game, 0.05);
   }
   assert.equal(game.status, 'won', JSON.stringify({ time: game.time, core: game.core, assets: game.assets.map((asset) => asset.health), remaining: game.enemies }));
-  assert.ok(game.time <= 300, `Guided operation took ${game.time.toFixed(1)} seconds`);
+  assert.equal(game.wave, 3);
+  assert.equal(game.chamber, 'duel');
+  assert.ok(game.time <= 300, `${difficulty} operation took ${game.time.toFixed(1)} seconds`);
   assert.ok(game.stats.playerKills > 0);
   assert.ok(getDatacenterStatus(game).health > 0);
+  t.diagnostic(`${game.time.toFixed(1)} seconds; weakest service ${getDatacenterStatus(game).health.toFixed(1)}%`);
+});
+
+test('difficulty changes actual wave populations and Normal is the default', () => {
+  assert.equal(deployPlaybook().difficulty, 'normal');
+  for (const wave of [1, 2, 3]) {
+    const sizes = Object.keys(DIFFICULTIES).map((difficulty) => wavePlan(wave, difficulty).length);
+    assert.ok(sizes[0] < sizes[1] && sizes[1] < sizes[2]);
+    for (const difficulty of Object.keys(DIFFICULTIES)) {
+      assert.ok(!wavePlan(wave, difficulty).includes('boss'));
+    }
+  }
+});
+
+test('wave progress counts queued arrivals, active enemies and actual neutralizations', () => {
+  const game = isolatedGame();
+  assert.deepEqual(getWaveProgress(game), { total: 8, cleared: 0, active: 0, incoming: 8, remaining: 8 });
+  advance(game, 2.1);
+  assert.deepEqual(getWaveProgress(game), { total: 8, cleared: 0, active: 2, incoming: 6, remaining: 8 });
+  const target = game.enemies[0];
+  while (game.enemies.includes(target)) {
+    game.heat = 0; game.overheated = false; game.fireCooldown = 0; fireShot(game, target.id);
+  }
+  assert.deepEqual(getWaveProgress(game), { total: 8, cleared: 1, active: 1, incoming: 6, remaining: 7 });
+});
+
+test('swarms fire at every active threat despite a player mark and rebalance on arrivals and deaths', () => {
+  const game = isolatedGame();
+  holdSpawns(game);
+  game.enemies = Array.from({ length: 5 }, (_, i) => ({ ...enemy('ttp', 80 + i, 1 + i, 9), health: 10000 }));
+  selectThreat(game, 80);
+  useSwarm(game);
+  const targets = new Set();
+  for (let i = 0; i < 25; i++) {
+    tickGame(game, 0.05);
+    for (const action of game.swarmActions) if (action.temporary) targets.add(action.targetId);
+  }
+  assert.equal(targets.size, 5);
+  const balanced = () => {
+    const counts = game.enemies.map((target) => game.allies.filter((ally) => ally.targetId === target.id).length);
+    assert.ok(Math.min(...counts) > 0);
+    assert.ok(Math.max(...counts) - Math.min(...counts) <= 1);
+  };
+  balanced();
+  game.enemies.push({ ...enemy('ttp', 90, 6, 9), health: 10000 });
+  tickGame(game, 0.05);
+  balanced();
+  game.enemies = game.enemies.filter((target) => target.id !== 80);
+  tickGame(game, 0.05);
+  balanced();
+  assert.ok(game.allies.every((ally) => ally.targetId !== 80));
+});
+
+test('the duel is a separate, bounded chamber without reinforcements or damage to secured servers', () => {
+  const game = isolatedGame();
+  assert.equal(enterDuel(game), false);
+  game.wave = 3; game.status = 'awaiting-duel';
+  const secured = game.assets.map((asset) => asset.health);
+  enterDuel(game);
+  game.autoAttack = false;
+  game.allies = [];
+  assert.equal(game.chamber, 'duel');
+  assert.equal(game.player.chamber, 'duel');
+  assert.equal(getActiveAssets(game).length, 0);
+  assert.equal(issueMove(game, 20, 0), false);
+  moveActor(game.player, 0, 20);
+  assert.ok(game.player.z <= 15);
+  for (let i = 0; i < 1400; i++) {
+    for (const target of game.enemies) target.attackTimer = 10000;
+    tickGame(game, 0.05);
+  }
+  assert.equal(game.enemies.length, 1);
+  assert.equal(game.enemies[0].targetId, 'core');
+  assert.deepEqual(game.assets.map((asset) => asset.health), secured);
+});
+
+test('waves activate two, three, then four real server targets and ignore inactive integrity', () => {
+  const game = deployPlaybook();
+  for (const wave of [1, 2, 3]) {
+    game.wave = wave;
+    assert.equal(getActiveAssets(game).length, wave + 1);
+  }
+  game.wave = 1; getTargetInfo(game, 'data').health = 0;
+  assert.equal(getDatacenterStatus(game).health, 100);
+  assert.equal(useAbility(game, 'green', 'data'), false);
+  game.wave = 2;
+  tickGame(game, 0.05);
+  assert.equal(game.status, 'lost');
 });

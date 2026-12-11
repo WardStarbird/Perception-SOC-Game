@@ -46,7 +46,8 @@ const obsidian = new THREE.MeshStandardMaterial({ color: 0x0c0917, roughness: 0.
 const violetMetal = new THREE.MeshStandardMaterial({ color: 0x241038, roughness: 0.55, metalness: 0.22, envMapIntensity: 0.25, flatShading: true });
 const friendlyLight = new THREE.MeshBasicMaterial({ color: PALETTE.cyan, toneMapped: false });
 const operatorMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.08, envMapIntensity: 0.2 });
-const roleColors = { red: PALETTE.coral, blue: PALETTE.cyan, green: PALETTE.mint };
+const roleColors = { red: PALETTE.coral, blue: new THREE.Color(ROLES.blue.color).getHex(), green: new THREE.Color(ROLES.green.color).getHex() };
+const roleLights = Object.fromEntries(Object.entries(roleColors).map(([role, color]) => [role, new THREE.MeshBasicMaterial({ color, toneMapped: false })]));
 const roleMaterials = Object.fromEntries(Object.keys(ROLES).map((role) => [
   role, new THREE.MeshStandardMaterial({
     color: roleColors[role], emissive: roleColors[role], emissiveIntensity: 0.18, roughness: 0.5, metalness: 0.2,
@@ -117,7 +118,7 @@ export function createAgentVisual(role, hero = false) {
   rounded(0.5, 0.11, 0.39, titanium, torso, 0, -0.29);
   box(0.19, 0.045, 0.025, friendlyLight, torso, 0, 0.17, 0.286);
   rounded(0.45, 0.4, 0.18, accent, torso, 0, 0.02, -0.27);
-  rounded(0.36, 0.38, 0.34, armor, torso, 0, 0.53, 0.015);
+  rounded(0.36, 0.38, 0.34, role === 'red' ? armor : accent, torso, 0, 0.53, 0.015);
   rounded(0.3, 0.115, 0.08, undersuit, torso, 0, 0.55, 0.2);
   rounded(0.265, 0.045, 0.09, friendlyLight, torso, 0, 0.57, 0.214);
   box(0.11, 0.045, 0.24, accent, torso, 0, 0.725, -0.005);
@@ -159,11 +160,18 @@ export function createAgentVisual(role, hero = false) {
     color: PALETTE.coral, roughness: 0.9, side: THREE.DoubleSide,
   }), torso, -0.08, -0.23, -0.39) : null;
   if (cape) cape.rotation.x = -0.16;
-  const haloMaterial = transparentInk(PALETTE.cyan, hero ? 0.9 : 0.48);
+  const haloMaterial = transparentInk(hero ? PALETTE.cyan : roleColors[role], hero ? 0.9 : 0.7);
   const halo = floorRing(hero ? 0.53 : 0.34, hero ? 0.59 : 0.38, haloMaterial, group);
   const marker = add(new THREE.TorusGeometry(hero ? 0.32 : 0.17, 0.018, 4, 32), friendlyLight, group, 0, hero ? 1.98 : 1.94);
   marker.rotation.x = Math.PI / 2;
   marker.visible = hero;
+  if (!hero && role === 'blue') {
+    const shieldMark = add(new THREE.RingGeometry(0.14, 0.26, 6), roleLights.blue, group, 0, 2.12);
+    shieldMark.rotation.x = -Math.PI / 2;
+  } else if (!hero && role === 'green') {
+    box(0.46, 0.045, 0.12, roleLights.green, group, 0, 2.12);
+    box(0.12, 0.045, 0.46, roleLights.green, group, 0, 2.12);
+  }
   const castMaterial = transparentInk(roleColors[role], 0);
   const castRing = floorRing(0.6, 0.68, castMaterial, group, 0.045, role === 'blue' ? 6 : 48);
   castRing.visible = false;
@@ -203,7 +211,7 @@ export function animateAgent(group, time, dt, moving, yaw, reducedMotion) {
   data.castRing.visible = data.casting > 0;
   data.castRing.material.opacity = Math.min(0.85, data.casting * 1.7);
   data.castRing.scale.setScalar(reducedMotion || data.casting === 0 ? 1 : 1 + (0.5 - Math.min(0.5, data.casting)) * 0.7);
-  data.halo.material.opacity = data.hero ? 0.88 : 0.38 + (1 - data.spawn) * 0.45;
+  data.halo.material.opacity = data.hero ? 0.88 : 0.65 + (1 - data.spawn) * 0.3;
   if (data.cape) {
     const positions = data.cape.geometry.attributes.position;
     for (let i = 0; i < positions.count; i++) {
@@ -335,7 +343,7 @@ export function disposeVisual(group) {
 
 export function createShieldMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uStrength: { value: 0 }, uImpact: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uStrength: { value: 0 }, uImpact: { value: 0 }, uColor: { value: new THREE.Color(ROLES.blue.color) } },
     transparent: true, depthWrite: false, side: THREE.FrontSide, blending: THREE.AdditiveBlending,
     vertexShader: `
       varying vec3 vNormal;
@@ -352,6 +360,7 @@ export function createShieldMaterial() {
       uniform float uTime;
       uniform float uStrength;
       uniform float uImpact;
+      uniform vec3 uColor;
       varying vec3 vNormal;
       varying vec3 vView;
       varying vec2 vUv;
@@ -365,9 +374,8 @@ export function createShieldMaterial() {
         float scan = pow(0.5 + 0.5 * sin(vUv.y * 22.0 - uTime * 1.5), 24.0);
         float alpha = (fresnel * 0.54 + grid * 0.035 + foot * 0.08 + scan * 0.015 + wave * impact * 0.5)
           * clamp(uStrength, 0.0, 1.0);
-        vec3 cyan = vec3(0.24, 0.72, 0.88);
         vec3 ivory = vec3(1.0, 0.88, 0.65);
-        gl_FragColor = vec4(mix(cyan, ivory, wave * impact * 0.85), alpha);
+        gl_FragColor = vec4(mix(uColor, ivory, wave * impact * 0.85), alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -446,7 +454,7 @@ export function createCombatEffects(scene, reducedMotion = false) {
   const healTexture = glowTexture(true);
   const heals = Array.from({ length: 24 }, () => {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: healTexture, color: PALETTE.mint, transparent: true, depthWrite: false, toneMapped: false,
+      map: healTexture, color: roleColors.green, transparent: true, depthWrite: false, toneMapped: false,
     }));
     sprite.visible = false;
     sprite.name = 'restore-mote';
@@ -566,9 +574,9 @@ export function createCombatEffects(scene, reducedMotion = false) {
       beam(action, ink, role === 'red' ? 0.047 : 0.032, role === 'red' ? 0.13 : 0.26);
       if (role === 'green') {
         heal(action.to);
-        ring(action.to, PALETTE.mint, 0.6, 0.48, stamps);
+        ring(action.to, roleColors.green, 0.6, 0.48, stamps);
       } else if (role === 'blue') {
-        ring(action.to, PALETTE.cyan, 0.7, 0.35);
+        ring(action.to, roleColors.blue, 0.7, 0.35);
         sparks(action.to, PALETTE.ivory, 3, 1.2);
       } else {
         sparks(action.from, PALETTE.ivory, 2, 0.7);
@@ -591,7 +599,7 @@ export function createCombatEffects(scene, reducedMotion = false) {
     arrival(point, tint) {
       const ink = signalColor(tint);
       if (!reducedMotion) beam({ from: { ...point, y: 3.8 }, to: { ...point, y: 0.05 } }, ink, 0.055, 0.28);
-      ring(point, PALETTE.cyan, 0.9, 0.5);
+      ring(point, ink, 0.9, 0.5);
       ring(point, PALETTE.ivory, 0.55, 0.35, stamps);
     },
     move(point) { ring(point, PALETTE.cyan, 0.75, 0.5); },

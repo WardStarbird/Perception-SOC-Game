@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { OBSTACLES, ASSET_DEFINITIONS } from './game.js';
+import { OBSTACLES, ASSET_DEFINITIONS, CORE_DEFINITION } from './game.js';
 
 const INK = 0x07111f;
 const SLATE = 0x102338;
@@ -11,7 +11,7 @@ const AMBER = 0xffcc7b;
 export function createDatacenter(scene, renderer, hdrSupported) {
   const blockers = [];
   const occluders = [];
-  const monitors = new Map();
+  const serviceSignals = new Map();
   const batches = new Map();
   const packets = [];
   const transform = new THREE.Object3D();
@@ -303,14 +303,22 @@ export function createDatacenter(scene, renderer, hdrSupported) {
     for (let i = 0; i < 16; i++) packets.push({ path, offset: i / 16 });
   }
 
-  for (const [index, entry] of [{ id: 'core', name: 'PERCEPTION / CORE', x: 0, z: 0, height: 3.4 }, ...ASSET_DEFINITIONS].entries()) {
-    const { map, context } = surface(768, 192);
+  for (const entry of [CORE_DEFINITION, ...ASSET_DEFINITIONS]) {
+    const { map } = surface(128, 128, (ctx) => {
+      ctx.fillStyle = '#07111f'; ctx.fillRect(0, 0, 128, 128);
+      ctx.strokeStyle = entry.color; ctx.lineWidth = 8; ctx.strokeRect(4, 4, 120, 120);
+      ctx.fillStyle = entry.color; ctx.font = 'bold 84px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(entry.marker, 64, 96);
+    });
     const label = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }));
-    label.position.set(entry.x, entry.height + 0.85, entry.z);
-    label.scale.set(3.75, 0.94, 1);
+    label.position.set(entry.x, entry.height + 0.4, entry.z);
+    label.scale.set(0.75, 0.75, 1);
     label.name = `vault-label-${entry.id}`;
     scene.add(label);
-    monitors.set(entry.id, { context, map, name: entry.name, index, lastHealth: -1 });
+    const signalMaterial = new THREE.MeshBasicMaterial({ color: entry.color, transparent: true, toneMapped: false, side: THREE.DoubleSide });
+    const frame = add(new THREE.RingGeometry(1, 1.05, 4, 1, Math.PI / 4), signalMaterial, entry.x, 0.035, entry.z);
+    frame.rotation.x = -Math.PI / 2;
+    frame.scale.set((entry.width ?? 4.5) / 1.35, (entry.depth ?? 4.5) / 1.35, 1);
+    serviceSignals.set(entry.id, { material: signalMaterial, label, activeWave: entry.activeWave ?? 1 });
   }
   const { map: signalMap } = surface(1280, 384, (ctx) => {
     ctx.fillStyle = '#07111f'; ctx.fillRect(0, 0, 1280, 384);
@@ -355,6 +363,7 @@ export function createDatacenter(scene, renderer, hdrSupported) {
   renderer.shadowMap.needsUpdate = true;
   return {
     blockers,
+    serviceSignals,
     revealHero(camera, position, dt) {
       if (!(dt > 0)) return;
       focusTarget.set(position.x, 1.2, position.z);
@@ -381,22 +390,10 @@ export function createDatacenter(scene, renderer, hdrSupported) {
         heart.rotation.y = -animationTime * 0.35;
         updatePackets(animationTime);
       }
-      for (const [id, monitor] of monitors) {
-        const value = id === 'core' ? coreHealth : assets?.find((asset) => asset.id === id)?.health;
-        const health = Math.ceil(THREE.MathUtils.clamp(Number.isFinite(value) ? value : 100, 0, 100));
-        if (monitor.lastHealth === health) continue;
-        monitor.lastHealth = health;
-        const ctx = monitor.context;
-        if (!ctx) continue;
-        ctx.clearRect(0, 0, 768, 192);
-        ctx.fillStyle = 'rgba(7,17,31,0.94)'; ctx.fillRect(0, 0, 768, 192);
-        ctx.fillStyle = health < 35 ? '#f04c9f' : '#62ddf3'; ctx.fillRect(0, 0, 7, 192);
-        ctx.fillStyle = '#ffcc7b'; ctx.font = 'bold 24px sans-serif'; ctx.fillText(`0${monitor.index} / TRUST INFRASTRUCTURE`, 28, 36);
-        ctx.fillStyle = '#f3eee1'; ctx.font = 'bold 37px sans-serif'; ctx.fillText(monitor.name, 28, 86);
-        ctx.fillStyle = '#91b2c8'; ctx.font = '24px sans-serif'; ctx.fillText(`${health}%  ${health < 35 ? 'UNDER PRESSURE' : 'INTEGRITY'}`, 28, 130);
-        ctx.fillStyle = '#203b52'; ctx.fillRect(28, 157, 708, 8);
-        ctx.fillStyle = health < 35 ? '#f04c9f' : '#62ddf3'; ctx.fillRect(28, 157, 708 * health / 100, 8);
-        monitor.map.needsUpdate = true;
+      for (const signal of serviceSignals.values()) {
+        const active = signal.activeWave <= (telemetry?.mode === 'training' ? 1 : Math.max(1, telemetry?.wave ?? 1));
+        signal.label.material.opacity = active ? 1 : 0.18;
+        signal.material.opacity = active ? 0.9 : 0.12;
       }
     },
   };

@@ -50,6 +50,8 @@ kbd { display: inline-block; font: 11px 'IBM Plex Mono', monospace; border: 1px 
 .title-screen h1 > small { display: block; margin: 19px 0 0 6px; font: 700 28px/1 'Rajdhani', sans-serif; letter-spacing: 0.36em; color: var(--amber); }
 .title-screen .title-deck { font-size: 15px; line-height: 1.5; color: #b6c8d6; max-width: 340px; margin: 24px 0 22px; }
 .title-choices { display: grid; gap: 10px; width: min(355px, 100%); }
+.title-difficulty { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: min(355px,100%); margin-bottom: 14px; color: var(--muted); font: 500 11px 'IBM Plex Mono',monospace; letter-spacing: 1px; }
+.title-difficulty select { width: 145px; min-height: 40px; font: 600 18px 'Rajdhani',sans-serif; color: var(--ivory); border-color: #ffcc7b80; }
 .title-screen .primary-button { width: 100%; min-height: 59px; justify-content: space-between; padding: 13px 20px; font-size: 23px; letter-spacing: 1.5px; clip-path: polygon(0 0,calc(100% - 13px) 0,100% 13px,100% 100%,0 100%); }
 .title-screen .primary-button span { font: 400 28px 'IBM Plex Sans', sans-serif; }
 .tutorial-button { position: relative; display: grid; grid-template-columns: 1fr auto; text-align: left; gap: 2px 12px; width: 100%; min-height: 65px; padding: 11px 20px; border: 1px solid #62ddf37a; border-left: 4px solid var(--blue); background: linear-gradient(110deg,#12344bd9,#0a1929d9); color: var(--ivory); }
@@ -79,13 +81,24 @@ kbd { display: inline-block; font: 11px 'IBM Plex Mono', monospace; border: 1px 
 .objective .eyebrow { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-family: 'IBM Plex Sans', sans-serif; font-size: 14px; letter-spacing: 0; }
 .objective h2 { font: 700 26px/1.05 'Rajdhani', sans-serif; margin: 5px 0; }
 .objective p { font-size: 14px; color: #c3cfda; margin: 0; line-height: 1.35; }
+.wave-progress { margin-top: 9px; color: var(--ivory); font: 11px 'IBM Plex Mono',monospace; }
+.wave-progress progress { display: block; width: 100%; height: 5px; margin-top: 7px; border: 0; background: #b6cadd2e; accent-color: var(--amber); }
+.wave-progress progress::-webkit-progress-bar { background: #b6cadd2e; }
+.wave-progress progress::-webkit-progress-value { background: var(--amber); }
+.wave-banner { position: absolute; top: 185px; left: 50%; transform: translateX(-50%); width: min(340px,88vw); padding: 16px 24px; border-top: 2px solid var(--amber); border-bottom: 1px solid #ffcc7b60; background: #07111fed; box-shadow: 0 12px 40px #0005; text-align: center; }
+.wave-banner strong { display: block; color: var(--amber); font: 700 40px/1 'Rajdhani',sans-serif; letter-spacing: 2px; }
+.wave-banner span { display: block; margin-top: 8px; color: var(--ivory); font: 13px 'IBM Plex Mono',monospace; }
 .asset-rail { position: absolute; top: 78px; right: 24px; display: flex; gap: 6px; }
-.asset-button { display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; min-width: 105px; padding: 10px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); font-size: 14px; text-align: left; }
+.asset-button { display: grid; grid-template-columns: 1fr auto; gap: 5px 7px; min-width: 100px; padding: 8px; border: 1px solid var(--line); border-top: 2px solid var(--service-color); border-radius: 3px; background: var(--panel); font-size: 12px; text-align: left; }
+.asset-name { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.service-key { display: inline-grid; place-items: center; width: 18px; height: 18px; background: var(--service-color); color: var(--ink); font: 600 12px 'IBM Plex Mono',monospace; }
+.asset-attack { grid-column: 1 / -1; color: var(--amber); font: 500 10px/1.2 'IBM Plex Mono',monospace; }
 .asset-button b { font-weight: 500; color: var(--ivory); font-variant-numeric: tabular-nums; }
 .asset-button .meter { grid-column: 1 / -1; height: 3px; }
+.asset-button .meter i { background: var(--service-color); }
 .asset-button:hover { border-color: #f3eee17d; }
 .asset-button[aria-pressed="true"] { border-color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber); }
-.asset-button.shielded { border-color: var(--blue); box-shadow: inset 0 -2px #62ddf399; }
+.asset-button.shielded { border-color: var(--team-blue); box-shadow: inset 0 -2px var(--team-blue); }
 .asset-button.warning { border-color: var(--amber); background: #302a20ed; }
 .asset-button.warning b { color: var(--amber); }
 .asset-button.warning .meter i { background: var(--amber); }
@@ -105,8 +118,8 @@ kbd { display: inline-block; font: 11px 'IBM Plex Mono', monospace; border: 1px 
 .command-buttons { display: flex; justify-content: center; gap: 7px; }
 .command { --accent: var(--ivory); position: relative; flex: 1; min-width: 0; min-height: 90px; padding: 10px; text-align: left; border: 1px solid #b6cadd4d; border-top: 3px solid var(--accent); background: linear-gradient(135deg,#25425bf5,#0a1929f5 65%); box-shadow: 0 6px 20px #0006; clip-path: polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px)); transition: transform 120ms, background 120ms; }
 .command.red { --accent: var(--red); }
-.command.blue { --accent: var(--blue); }
-.command.green { --accent: var(--green); }
+.command.blue { --accent: var(--team-blue); }
+.command.green { --accent: var(--team-green); }
 .command-role { display: block; font: 600 11px/1.1 'Rajdhani', sans-serif; text-transform: uppercase; letter-spacing: 2px; color: var(--accent); }
 .command kbd { position: absolute; top: 7px; right: 7px; color: #d3dee6; }
 .command strong { display: block; margin-top: 6px; font: 700 23px/1 'Rajdhani', sans-serif; }
@@ -125,6 +138,10 @@ kbd { display: inline-block; font: 11px 'IBM Plex Mono', monospace; border: 1px 
 .story-panel h2, .radio-hint h2 { margin: 4px 0 5px; font: 700 23px/1.08 'Rajdhani', sans-serif; text-wrap: balance; }
 .story-panel p, .radio-hint p { color: #d3dee6; font-size: 14px; line-height: 1.4; margin: 0; text-wrap: pretty; }
 .story-hint { display: block; margin-top: 7px; color: var(--amber); font-size: 14px; line-height: 1.35; }
+.story-panel[data-speaker^="blue"] { border-left-color: var(--team-blue); }
+.story-panel[data-speaker^="blue"] .story-speaker { color: var(--team-blue); }
+.story-panel[data-speaker^="green"] { border-left-color: var(--team-green); }
+.story-panel[data-speaker^="green"] .story-speaker { color: var(--team-green); }
 .radio-hint .primary-button { width: 100%; margin-top: 12px; }
 .training-active #story-panel { display: none; }
 .tactical-paused #story-panel { opacity: 0.55; }
@@ -196,8 +213,8 @@ select { max-width: 65%; padding: 9px; background: #102338; border: 1px solid #b
 .result-ledger b { display: block; font: 700 29px 'Rajdhani', sans-serif; color: var(--ivory); font-variant-numeric: tabular-nums; }
 .team-results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 18px; }
 .team-results small { color: var(--red); font-size: 12px; }
-.team-results > :nth-child(2) small { color: var(--blue); }
-.team-results > :nth-child(3) small { color: var(--green); }
+.team-results > :nth-child(2) small { color: var(--team-blue); }
+.team-results > :nth-child(3) small { color: var(--team-green); }
 .team-results strong { display: block; font: 700 25px 'Rajdhani', sans-serif; margin: 7px 0; }
 .team-results p { font-size: 14px; line-height: 1.5; color: #c3cfda; }
 .result-ttps { display: flex; flex-wrap: wrap; gap: 8px; margin: 17px 0; }

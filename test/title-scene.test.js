@@ -91,6 +91,23 @@ test('zero or invalid deltas freeze the entire animated tableau, including its p
   }
 });
 
+test('Blue stands in clear view rather than behind Kadji or the cape', () => {
+  const title = createTitleScene({ aspect: 16 / 9 });
+  try {
+    title.scene.updateMatrixWorld(true);
+    const blue = title.scene.getObjectByName('glasshouse-blue-operator');
+    const hero = title.scene.getObjectByName('kadji-signal-knight');
+    const ray = new THREE.Raycaster();
+    for (const height of [0.6, 1.15, 1.65]) {
+      const point = blue.localToWorld(new THREE.Vector3(0, height, 0));
+      const direction = point.clone().sub(title.camera.position);
+      ray.set(title.camera.position, direction.clone().normalize());
+      ray.far = direction.length() - 0.1;
+      assert.equal(ray.intersectObject(hero, true).length, 0, `Blue is occluded at height ${height}`);
+    }
+  } finally { title.dispose(); }
+});
+
 test('reduced motion is a complete static composition, not a collapsed support arrival pose', () => {
   const title = createTitleScene({ aspect: 16 / 9, reducedMotion: true });
   try {

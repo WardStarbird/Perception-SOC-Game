@@ -1,5 +1,6 @@
 export const ARENA_SIZE = 23;
 export const CORE_RADIUS = 2.6;
+export const CORE_DEFINITION = { id: 'core', name: 'PERCEPTION CORE', shortName: 'Core', marker: 'P', color: '#f3eee1', x: 0, z: 0, height: 3.2, radius: CORE_RADIUS };
 export const FINAL_WAVE = 3;
 export const SWARM_AGENT_COUNT = 24;
 export const SWARM_DURATION = 8;
@@ -7,8 +8,9 @@ export const SWARM_COOLDOWN = 30;
 export const MAX_BARRIER = 100;
 export const PLAYBOOK_TEAM_SIZE = 4;
 export const DIFFICULTIES = {
-  guided: { name: 'Guided', spawnInterval: 8, maxHostiles: 4, damage: 0.35, speed: 0.75, windup: 2.5, intermission: 10, reinforcementInterval: 14, opening: 2 },
-  challenge: { name: 'Challenge', spawnInterval: 0.75, maxHostiles: 12, damage: 1, speed: 1, windup: 0.8, intermission: 4, reinforcementInterval: 6, opening: 0 },
+  guided: { name: 'Easy', waveSizes: [4, 6, 5], spawnInterval: 7, maxHostiles: 4, damage: 0.3, speed: 0.7, windup: 2.8, intermission: 10, bossHealth: 700, opening: 2 },
+  normal: { name: 'Normal', waveSizes: [6, 9, 7], spawnInterval: 5, maxHostiles: 5, damage: 0.5, speed: 0.85, windup: 2, intermission: 8, bossHealth: 900, opening: 2 },
+  challenge: { name: 'Hard', waveSizes: [8, 12, 10], spawnInterval: 2.5, maxHostiles: 8, damage: 1, speed: 1, windup: 1.1, intermission: 6, bossHealth: 1100, opening: 2 },
 };
 export const TRAINING_GOAL = { x: 4.5, z: 10 };
 export const TRAINING_STEPS = [
@@ -29,14 +31,16 @@ export const OBSTACLES = [
   { x: 15, z: 0, width: 2, depth: 5, height: 2.4 },
 ];
 export const ASSET_DEFINITIONS = [
-  { id: 'identity', name: 'IDENTITY GATEWAY', ...OBSTACLES[0], radius: 2.5 },
-  { id: 'app', name: 'PUBLIC APP CLUSTER', ...OBSTACLES[1], radius: 2.5 },
+  { id: 'identity', name: 'IDENTITY GATEWAY', shortName: 'Identity', marker: '1', color: '#ffcc7b', activeWave: 1, ...OBSTACLES[0], radius: 2.5 },
+  { id: 'app', name: 'PUBLIC APP CLUSTER', shortName: 'Public app', marker: '2', color: '#e68be9', activeWave: 1, ...OBSTACLES[1], radius: 2.5 },
+  { id: 'data', name: 'DATA VAULT', shortName: 'Data vault', marker: '3', color: '#a99bff', activeWave: 2, ...OBSTACLES[2], radius: 2.5 },
+  { id: 'backup', name: 'RECOVERY SERVER', shortName: 'Recovery', marker: '4', color: '#40d9d2', activeWave: 3, ...OBSTACLES[3], radius: 2.5 },
 ];
 
 export const ROLES = {
   red: { name: 'RED', ability: 'BREACH PULSE', color: '#ff887d', damage: 29, cooldown: 14, description: 'Breach Pulse / High-output carbine. Erase nearby threats with a radial burst.' },
-  blue: { name: 'BLUE', ability: 'AEGIS FIELD', color: '#62ddf3', damage: 24, cooldown: 16, description: 'Shield one chosen destination for eight seconds.' },
-  green: { name: 'GREEN', ability: 'RESTORE PROTOCOL', color: '#8de0ae', damage: 25, cooldown: 18, description: 'Restore up to 40 integrity to one chosen asset.' },
+  blue: { name: 'BLUE', ability: 'AEGIS FIELD', color: '#6491ff', damage: 24, cooldown: 16, description: 'Shield one chosen destination for eight seconds.' },
+  green: { name: 'GREEN', ability: 'RESTORE PROTOCOL', color: '#b6f34a', damage: 25, cooldown: 18, description: 'Restore up to 40 integrity to one chosen asset.' },
 };
 
 export const THREATS = {
@@ -44,24 +48,39 @@ export const THREATS = {
   ioc: { name: 'CREDENTIAL SPRAYER', ttp: 'T1110.003', technique: 'Password Spraying', difficulty: 'ELEVATED', behavior: 'Three-hit bursts / targets identity', health: 88, speed: 1.65, damage: 10, interval: 2, range: 9, targetAsset: 'identity', score: 180, radius: 0.8, color: 0xffb76b },
   swarm: { name: 'ARTEX EXPLOITER', ttp: 'T1190', technique: 'Exploit Public-Facing Application', difficulty: 'HIGH', behavior: 'Fast assault / 20% shield penetration', health: 45, speed: 4.1, damage: 6, interval: 0.8, range: 0, penetration: 0.2, targetAsset: 'app', score: 120, radius: 0.5, color: 0xce7dff },
   shell: { name: 'WEB SHELL ANCHOR', ttp: 'T1505.003', technique: 'Web Shell', difficulty: 'SEVERE', behavior: '40% armor / regenerates when unpressured', health: 170, speed: 1, damage: 9, interval: 1.4, range: 11, armor: 0.4, targetAsset: 'app', score: 420, radius: 0.9, color: 0xf06c98 },
-  boss: { name: 'ONYX SLEET PROXY', ttp: 'T1566.001', technique: 'Spearphishing Attachment', actor: 'G0138', difficulty: 'CRITICAL', behavior: 'Fictional adaptive orchestrator / reinforcements and enrage', health: 900, speed: 1.25, damage: 16, interval: 1.2, range: 0, score: 2500, radius: 1.5, color: 0x9a8dff },
+  boss: { name: 'ONYX SLEET PROXY', ttp: 'T1566.001', technique: 'Spearphishing Attachment', actor: 'G0138', difficulty: 'CRITICAL', behavior: 'Separate-chamber duel / Core pressure and enrage', health: 900, speed: 1.25, damage: 16, interval: 1.2, range: 0, score: 2500, radius: 1.5, color: 0x9a8dff },
 };
-export const WAVE_NAMES = ['ARTEX RECONNAISSANCE', 'CONTAIN THE ATTACK CHAIN', 'CONFRONT ONYX SLEET'];
+export const WAVE_NAMES = ['ARTEX RECONNAISSANCE', 'CONTAIN THE ATTACK CHAIN', 'SECURE THE FLOOR'];
 
-export function wavePlan(wave) {
-  if (wave === 1) return ['ioc', 'swarm', 'ttp', 'ioc', 'swarm', 'ttp'];
-  if (wave === 2) return ['swarm', 'ioc', 'shell', 'ttp', 'swarm', 'ttp', 'swarm', 'ioc', 'ttp'];
-  if (wave === 3) return ['swarm', 'shell', 'ioc', 'swarm', 'ioc', 'swarm', 'boss'];
-  return [];
+export function wavePlan(wave, difficulty = 'normal') {
+  if (!Object.hasOwn(DIFFICULTIES, difficulty)) throw new RangeError(`Unknown difficulty: ${difficulty}`);
+  const plans = [
+    ['ioc', 'swarm', 'ttp', 'ioc', 'swarm', 'ttp', 'ioc', 'swarm'],
+    ['swarm', 'ioc', 'shell', 'ttp', 'swarm', 'ttp', 'swarm', 'ioc', 'ttp', 'shell', 'swarm', 'ioc'],
+    ['swarm', 'shell', 'ioc', 'swarm', 'ioc', 'swarm', 'ttp', 'shell', 'ioc', 'ttp'],
+  ];
+  if (!plans[wave - 1]) return [];
+  const count = DIFFICULTIES[difficulty].waveSizes[wave - 1];
+  return plans[wave - 1].slice(0, count);
+}
+
+export function getWaveProgress(game) {
+  return {
+    total: game.spawnedThisWave + game.spawnQueue.length,
+    cleared: game.spawnedThisWave - game.enemies.length,
+    active: game.enemies.length,
+    incoming: game.spawnQueue.length,
+    remaining: game.enemies.length + game.spawnQueue.length,
+  };
 }
 
 export function createGame(role = 'red') {
   return {
-    status: 'ready', mode: 'mission', difficulty: 'guided', role, wave: 0, score: 0, kills: 0, core: 100,
+    status: 'ready', mode: 'mission', chamber: 'datacenter', difficulty: 'normal', role, wave: 0, score: 0, kills: 0, core: 100,
     shotsFired: 0,
     assets: ASSET_DEFINITIONS.map((asset) => ({ ...asset, health: 100 })),
     heat: 0, overheated: false, fireCooldown: 0, abilityCooldowns: { red: 0, blue: 0, green: 0 },
-    shields: Object.fromEntries(['core', 'identity', 'app'].map((id) => [id, { strength: 0, time: 0 }])),
+    shields: Object.fromEntries([CORE_DEFINITION, ...ASSET_DEFINITIONS].map(({ id }) => [id, { strength: 0, time: 0 }])),
     teamOrders: { blue: { targetId: null, time: 0 }, green: { targetId: null, time: 0 } },
     adversary: { targetId: null, revision: 0, changedAt: 0, reason: 'find-opening' },
     allies: [], swarmRemaining: 0, swarmCooldown: 0,
@@ -73,7 +92,7 @@ export function createGame(role = 'red') {
     stats: { playerKills: 0, teamKills: 0, swarmKills: 0, shielded: 0, repaired: 0, blueCommands: 0, greenCommands: 0, swarms: 0, ttps: [] },
     time: 0, nextWave: 0, spawnTimer: 0, spawnQueue: [], enemies: [],
     nextId: 1, eventId: 0, events: [],
-    player: { x: 4.5, z: 15, yaw: 0, pitch: 0 },
+    player: { x: 4.5, z: 15, yaw: 0, pitch: 0, chamber: 'datacenter' },
   };
 }
 
@@ -84,14 +103,14 @@ function logEvent(game, text) {
 
 function beginWave(game) {
   game.wave += 1;
-  game.spawnQueue = wavePlan(game.wave);
+  game.spawnQueue = wavePlan(game.wave, game.difficulty);
   game.spawnTimer = DIFFICULTIES[game.difficulty].opening;
   game.nextWave = 0;
   game.spawnedThisWave = 0;
   logEvent(game, `WAVE ${game.wave} // ${WAVE_NAMES[game.wave - 1]}`);
 }
 
-export function startGame(role = 'red', difficulty = 'guided') {
+export function startGame(role = 'red', difficulty = 'normal') {
   if (!Object.hasOwn(DIFFICULTIES, difficulty)) throw new RangeError(`Unknown difficulty: ${difficulty}`);
   const game = createGame(role);
   game.difficulty = difficulty;
@@ -105,6 +124,7 @@ export function startGame(role = 'red', difficulty = 'guided') {
 
 export function startTraining() {
   const game = createGame();
+  game.difficulty = 'guided';
   game.mode = 'training';
   game.status = 'running';
   game.enemies = [{
@@ -120,6 +140,35 @@ export function startTraining() {
   return game;
 }
 
+export function getActiveAssets(game) {
+  if (game.chamber === 'duel') return [];
+  return game.assets.filter((asset) => asset.activeWave <= (game.mode === 'training' ? 1 : Math.max(1, game.wave)));
+}
+
+export function enterDuel(game) {
+  if (game.status !== 'awaiting-duel') { logEvent(game, 'CLEAR THE DATACENTER WAVES FIRST'); return false; }
+  game.chamber = 'duel';
+  game.status = 'running';
+  game.spawnQueue = [];
+  game.spawnedThisWave = 0;
+  game.nextWave = 0;
+  clearTrainingOrders(game);
+  game.autoAttack = true;
+  game.player = { x: 0, z: 10, yaw: Math.PI, pitch: 0, chamber: 'duel' };
+  game.allies = [];
+  game.swarmRemaining = game.swarmCooldown = game.heat = 0;
+  game.overheated = false;
+  for (const role of Object.keys(ROLES)) {
+    game.abilityCooldowns[role] = 0;
+    if (game.teamOrders[role]) game.teamOrders[role] = { targetId: null, time: 0 };
+  }
+  deployAgents(game, Object.keys(ROLES).flatMap((role) => Array(PLAYBOOK_TEAM_SIZE).fill(role)), false);
+  const boss = spawnThreat(game, 'boss');
+  boss.x = 0; boss.z = -12;
+  logEvent(game, 'DUEL CHAMBER // PROTECT THE CORE UPLINK. BREAK THE DIRECTING SIGNAL.');
+  return true;
+}
+
 export function togglePause(game) {
   if (game.status === 'running') {
     game.status = 'paused';
@@ -133,7 +182,7 @@ export function togglePause(game) {
 export function issueMove(game, x, z) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) throw new RangeError('Movement requires finite coordinates');
   if (!['running', 'paused'].includes(game.status)) return false;
-  const path = findPath(game.player, { x, z }, (px, pz) => canOccupy(px, pz, 0.55), ARENA_SIZE);
+  const path = findPath(game.player, { x, z }, (px, pz) => canOccupy(px, pz, 0.55, game.chamber), game.chamber === 'duel' ? 15 : ARENA_SIZE);
   if (!path) {
     logEvent(game, 'ROUTE BLOCKED // CHOOSE A CLEAR AISLE');
     return false;
@@ -184,14 +233,14 @@ export function selectAsset(game, id) {
 }
 
 export function getTargetInfo(game, id) {
-  if (id === 'core') return { id, name: 'NETWORK CORE', x: 0, z: 0, health: game.core, radius: CORE_RADIUS, height: 3.2 };
+  if (id === 'core') return { ...CORE_DEFINITION, health: game.core, chamber: game.chamber };
   const asset = game.assets.find((entry) => entry.id === id);
   if (!asset) throw new RangeError(`Unknown asset: ${id}`);
   return asset;
 }
 
 export function getDatacenterStatus(game) {
-  const weakest = ['core', 'identity', 'app'].map((id) => getTargetInfo(game, id))
+  const weakest = [getTargetInfo(game, 'core'), ...getActiveAssets(game)]
     .reduce((lowest, asset) => asset.health < lowest.health ? asset : lowest);
   return { health: weakest.health, id: weakest.id, name: weakest.name };
 }
@@ -200,7 +249,7 @@ export function getSuggestedSupportTarget(game, role) {
   if (!['blue', 'green'].includes(role)) throw new RangeError(`Unknown support team: ${role}`);
   if (game.mode === 'training' && game.trainingStep === 2 && role === 'blue') return 'identity';
   if (game.mode === 'training' && game.trainingStep === 3 && role === 'green') return 'app';
-  const priorities = ['core', 'identity', 'app'].map((id) => {
+  const priorities = ['core', ...getActiveAssets(game).map((asset) => asset.id)].map((id) => {
     const target = getTargetInfo(game, id);
     const shield = game.shields[id];
     const pressure = game.enemies.reduce((total, enemy) => {
@@ -240,17 +289,19 @@ export function selectRole(game, role) {
   return true;
 }
 
-function canOccupy(x, z, radius) {
-  if (Math.abs(x) > ARENA_SIZE - radius || Math.abs(z) > ARENA_SIZE - radius) return false;
+function canOccupy(x, z, radius, chamber = 'datacenter') {
+  const size = chamber === 'duel' ? 15 : ARENA_SIZE;
+  if (Math.abs(x) > size - radius || Math.abs(z) > size - radius) return false;
   if (Math.hypot(x, z) < 1.9 + radius) return false;
+  if (chamber === 'duel') return true;
   return !OBSTACLES.some((box) =>
     Math.abs(x - box.x) < box.width / 2 + radius &&
     Math.abs(z - box.z) < box.depth / 2 + radius);
 }
 
 export function moveActor(actor, dx, dz, radius = 0.55) {
-  if (canOccupy(actor.x + dx, actor.z, radius)) actor.x += dx;
-  if (canOccupy(actor.x, actor.z + dz, radius)) actor.z += dz;
+  if (canOccupy(actor.x + dx, actor.z, radius, actor.chamber)) actor.x += dx;
+  if (canOccupy(actor.x, actor.z + dz, radius, actor.chamber)) actor.z += dz;
 }
 
 function steerActor(actor, dx, dz, step, radius) {
@@ -274,7 +325,7 @@ function hasLineOfSight(from, to) {
     const t = Math.max(0, Math.min(1, -(from.x * dx + from.z * dz) / lengthSquared));
     if (Math.hypot(from.x + t * dx, from.z + t * dz) < 1.85) return false;
   }
-  return !OBSTACLES.some((obstacle) => {
+  return from.chamber === 'duel' || !OBSTACLES.some((obstacle) => {
     if (ASSET_DEFINITIONS.some((asset) => asset.id === to.id && asset.x === obstacle.x && asset.z === obstacle.z)) return false;
     let near = 0;
     let far = 1;
@@ -303,9 +354,11 @@ function spawnThreat(game, type) {
   const gates = [[offset, -21], [21, offset], [offset, 21], [-21, offset]];
   const definition = THREATS[type];
   const enemy = {
-    id, type, x: gates[gate][0], z: gates[gate][1], health: definition.health, spawnedAt: game.time,
+    id, type, chamber: game.chamber, x: gates[gate][0], z: gates[gate][1],
+    health: type === 'boss' ? DIFFICULTIES[game.difficulty].bossHealth : definition.health,
+    maxHealth: type === 'boss' ? DIFFICULTIES[game.difficulty].bossHealth : definition.health, spawnedAt: game.time,
     attackTimer: DIFFICULTIES[game.difficulty].windup, phase: id * 1.7, lastHitAt: game.time,
-    reinforcementTimer: DIFFICULTIES[game.difficulty].reinforcementInterval, burst: 0,
+    burst: 0,
   };
   game.enemies.push(enemy);
   game.spawnedThisWave += 1;
@@ -361,6 +414,10 @@ export function useAbility(game, role = game.role, targetId = game.selectedAsset
     return false;
   }
   if (role !== 'red' && !Object.hasOwn(game.shields, targetId)) throw new RangeError(`Unknown asset: ${targetId}`);
+  if (role !== 'red' && targetId !== 'core' && !getActiveAssets(game).some((asset) => asset.id === targetId)) {
+    logEvent(game, 'THAT SERVICE IS NOT ACTIVE IN THIS CHAMBER');
+    return false;
+  }
   game.abilityCooldowns[role] = game.mode === 'training' ? 3 : ROLES[role].cooldown;
   if (role === 'red') {
     if (game.mode === 'training' && game.trainingCombatPhase === 'pulse' && game.enemies.some((enemy) => enemy.practiceGroup === 'pulse' && Math.hypot(enemy.x - game.player.x, enemy.z - game.player.z) <= 14)) game.trainingPulseUsed = true;
@@ -396,7 +453,7 @@ function formationPositions(center, count) {
       const radius = (center.id === 'player' ? 3.2 : 1.8) + ring * 1.1;
       const x = center.x + Math.sin(angle) * radius;
       const z = center.z + Math.cos(angle) * radius;
-      if (canOccupy(x, z, 0.32)) positions.push({ x, z });
+      if (canOccupy(x, z, 0.32, center.chamber)) positions.push({ x, z });
     }
   }
   if (positions.length !== count) throw new Error('No safe formation available for the response team');
@@ -409,7 +466,7 @@ function deployAgents(game, roles, temporary) {
   const redFormation = formationPositions({ ...game.player, id: 'player' }, roles.length);
   game.allies.push(...roles.map((role, slot) => ({
     ...(role === 'red' ? redFormation : formations[slot % anchors.length])[slot],
-    id: game.nextAllyId++, slot, role, temporary,
+    id: game.nextAllyId++, slot, role, temporary, chamber: game.chamber,
     actionTimer: slot / roles.length * 0.9, yaw: game.player.yaw,
   })));
 }
@@ -425,6 +482,7 @@ export function useSwarm(game) {
     return false;
   }
   deployAgents(game, Array(SWARM_AGENT_COUNT).fill(game.role), true);
+  assignSwarmTargets(game);
   game.swarmRemaining = SWARM_DURATION;
   game.swarmCooldown = SWARM_COOLDOWN;
   game.stats.swarms += 1;
@@ -438,7 +496,7 @@ export function useSwarm(game) {
 }
 
 function organizationTargets(game) {
-  return [{ id: 'core', x: 0, z: 0, radius: CORE_RADIUS, height: 3.2 }, ...game.assets];
+  return [{ ...CORE_DEFINITION, chamber: game.chamber }, ...getActiveAssets(game)];
 }
 
 function updateAdversary(game, enemy, dt) {
@@ -478,31 +536,15 @@ function tickReinforcements(game, dt) {
 }
 
 function tickAgents(game, dt) {
+  assignSwarmTargets(game);
   for (const ally of game.allies) {
     if (game.mode === 'training' && !ally.temporary) continue;
     ally.actionTimer -= dt;
     let target;
     if (ally.role === 'red') {
-      let nearest = Infinity;
-      let visibleDistance = Infinity;
-      let visibleTarget;
-      for (const enemy of ally.temporary ? game.enemies : []) {
-        const distance = Math.hypot(enemy.x - ally.x, enemy.z - ally.z);
-        if (distance < nearest) {
-          target = enemy;
-          nearest = distance;
-        }
-        if (distance <= 18 && distance < visibleDistance && hasLineOfSight(ally, enemy)) {
-          visibleTarget = enemy;
-          visibleDistance = distance;
-        }
-      }
-      const priority = game.enemies.find((enemy) => enemy.id === game.focusTargetId);
-      if (priority) {
-        target = priority;
-        visibleTarget = Math.hypot(priority.x - ally.x, priority.z - ally.z) <= 18 && hasLineOfSight(ally, priority) ? priority : null;
-      }
-      target = visibleTarget ?? target;
+      if (ally.temporary && !game.enemies.some((enemy) => enemy.id === ally.targetId)) assignSwarmTargets(game);
+      target = game.enemies.find((enemy) => enemy.id === (ally.temporary ? ally.targetId : game.focusTargetId));
+      const visibleTarget = target && Math.hypot(target.x - ally.x, target.z - ally.z) <= 18 && hasLineOfSight(ally, target);
       if (!target) {
         const formationSize = ally.temporary ? SWARM_AGENT_COUNT : PLAYBOOK_TEAM_SIZE;
         const angle = (ally.slot % formationSize) / formationSize * Math.PI * 2;
@@ -518,7 +560,7 @@ function tickAgents(game, dt) {
       if (ally.actionTimer > 0 || distance > 18 || !hasLineOfSight(ally, target)) continue;
       game.shotsFired += 1;
       const targetHeight = target.type === 'boss' ? 2.4 : target.type === 'swarm' ? 0.85 : 1.3;
-      game.swarmActions.push({ role: ally.role, from: { x: ally.x, y: 1.05, z: ally.z }, to: { x: target.x, y: targetHeight, z: target.z } });
+      game.swarmActions.push({ role: ally.role, targetId: target.id, temporary: ally.temporary, from: { x: ally.x, y: 1.05, z: ally.z }, to: { x: target.x, y: targetHeight, z: target.z } });
       damageThreat(game, target, Math.round(ROLES[ally.role].damage * (ally.temporary ? 0.4 : 0.18)), false, ally.temporary ? 'swarm' : 'team');
       ally.actionTimer = 0.8 + ally.slot % 4 * 0.06;
     } else {
@@ -562,6 +604,22 @@ function tickAgents(game, dt) {
   }
 }
 
+function assignSwarmTargets(game) {
+  const agents = game.allies.filter((ally) => ally.temporary && ally.role === 'red');
+  const quotas = new Map(game.enemies.map((enemy, index) => [
+    enemy.id, Math.floor(agents.length / game.enemies.length) + (index < agents.length % game.enemies.length ? 1 : 0),
+  ]));
+  for (const agent of agents) {
+    let target = game.enemies.find((enemy) => enemy.id === agent.targetId && quotas.get(enemy.id) > 0);
+    if (!target) {
+      target = game.enemies.filter((enemy) => quotas.get(enemy.id) > 0)
+        .sort((a, b) => Math.hypot(a.x - agent.x, a.z - agent.z) - Math.hypot(b.x - agent.x, b.z - agent.z))[0];
+    }
+    agent.targetId = target?.id ?? null;
+    if (target) quotas.set(target.id, quotas.get(target.id) - 1);
+  }
+}
+
 function takeDamage(game, damage, target, penetration = 0, minimumIntegrity = 0) {
   damage *= DIFFICULTIES[game.difficulty].damage;
   const shield = game.shields[target.id];
@@ -586,7 +644,7 @@ function tickHero(game, dt) {
     const standOff = hasLineOfSight(game.player, chosen) ? 10 : 2;
     const ratio = Math.min(standOff, distance) / (distance || 1);
     const goal = { x: chosen.x + (game.player.x - chosen.x) * ratio, z: chosen.z + (game.player.z - chosen.z) * ratio };
-    const path = findPath(game.player, goal, (x, z) => canOccupy(x, z, 0.55), ARENA_SIZE);
+    const path = findPath(game.player, goal, (x, z) => canOccupy(x, z, 0.55, game.chamber), game.chamber === 'duel' ? 15 : ARENA_SIZE);
     if (path) {
       game.movePath = path;
       game.moveTarget = goal;
@@ -730,7 +788,7 @@ export function tickGame(game, dt) {
   const settings = DIFFICULTIES[game.difficulty];
   game.spawnTimer -= dt;
   if (game.mode === 'mission' && game.spawnQueue.length && game.spawnTimer <= 0 && game.enemies.length < settings.maxHostiles) {
-    const openingPair = game.difficulty === 'guided' && game.wave === 1 && game.spawnedThisWave === 0;
+    const openingPair = game.wave === 1 && game.spawnedThisWave === 0;
     const enemy = spawnThreat(game, game.spawnQueue.shift());
     if (openingPair) {
       enemy.x = -8; enemy.z = -16;
@@ -755,15 +813,6 @@ export function tickGame(game, dt) {
     if (enemy.type === 'shell' && game.time - (enemy.lastHitAt ?? 0) > 2) enemy.health = Math.min(definition.health, enemy.health + dt * 6);
     if (enemy.type === 'boss') {
       updateAdversary(game, enemy, dt);
-      enemy.reinforcementTimer = (enemy.reinforcementTimer ?? settings.reinforcementInterval) - dt;
-      if (enemy.reinforcementTimer <= 0 && game.enemies.length < settings.maxHostiles) {
-        const specialist = enemy.strategyTargetId === 'identity' ? 'ioc' : enemy.strategyTargetId === 'app' ? 'swarm' : 'shell';
-        for (const type of [specialist, 'ttp']) {
-          if (game.enemies.length < settings.maxHostiles) spawnThreat(game, type);
-        }
-        enemy.reinforcementTimer = settings.reinforcementInterval;
-        logEvent(game, 'ONYX SLEET // ARTEX REINFORCEMENTS INBOUND');
-      }
     }
     const assets = organizationTargets(game);
     const preferred = assets.find((asset) => asset.id === (enemy.strategyTargetId ?? definition.targetAsset));
@@ -775,7 +824,7 @@ export function tickGame(game, dt) {
     const attackRange = Math.max(target.radius + definition.radius, definition.range);
     enemy.targetId = target.id;
     enemy.attacking = distance <= attackRange && (definition.range === 0 || hasLineOfSight(enemy, target));
-    const enraged = enemy.type === 'boss' && enemy.health < definition.health / 2;
+    const enraged = enemy.type === 'boss' && enemy.health < (enemy.maxHealth ?? definition.health) / 2;
     if (distance > attackRange || (definition.range > 0 && !hasLineOfSight(enemy, target))) {
       const step = definition.speed * settings.speed * (enraged ? 1.65 : 1) * dt;
       steerActor(enemy, dx, dz, step, definition.radius);
@@ -794,9 +843,12 @@ export function tickGame(game, dt) {
     return;
   }
   if (!game.spawnQueue.length && !game.enemies.length) {
-    if (game.wave === FINAL_WAVE) {
+    if (game.chamber === 'duel') {
       game.status = 'won';
       game.score += Math.round(game.core * 10);
+    } else if (game.wave === FINAL_WAVE) {
+      game.status = 'awaiting-duel';
+      logEvent(game, 'FLOOR SECURED // ENTER THE DUEL CHAMBER');
     } else if (game.nextWave === 0) {
       game.nextWave = settings.intermission;
       logEvent(game, 'SECTOR CLEAR // REPOSITION AND PREPARE');

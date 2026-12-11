@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://wardstarbird.github.io/Perception-SOC-Game/"><strong>PLAY IN YOUR BROWSER</strong></a>
   &nbsp; / &nbsp;
-  <a href="https://github.com/WardStarbird/Perception-SOC-Game/releases/download/v0.3.1/Glasshouse-Signal-War-Windows-x64.exe"><strong>DOWNLOAD WINDOWS .EXE</strong></a>
+  <a href="https://github.com/WardStarbird/Perception-SOC-Game/releases/download/v0.4.0/Glasshouse-Signal-War-Windows-x64.exe"><strong>DOWNLOAD WINDOWS .EXE</strong></a>
   &nbsp; / &nbsp;
   <a href="https://github.com/WardStarbird/Perception-SOC-Game/fork"><strong>FORK THE GAME</strong></a>
 </p>
@@ -33,7 +33,7 @@ Your agents can help. **You choose the priorities.**
 | | Start playing |
 |---|---|
 | **Browser** | **[Launch the game](https://wardstarbird.github.io/Perception-SOC-Game/)**. No install or sign-in. Use a desktop browser with WebGL2 and graphics acceleration. |
-| **Windows** | **[Download the portable x64 executable](https://github.com/WardStarbird/Perception-SOC-Game/releases/download/v0.3.1/Glasshouse-Signal-War-Windows-x64.exe)**. Download, open, and play. The game and browser runtime are bundled; Node.js is not required. |
+| **Windows** | **[Download the portable x64 executable](https://github.com/WardStarbird/Perception-SOC-Game/releases/download/v0.4.0/Glasshouse-Signal-War-Windows-x64.exe)**. Download, open, and play. The game and browser runtime are bundled; Node.js is not required. |
 | **Source** | **[Fork this repository](https://github.com/WardStarbird/Perception-SOC-Game/fork)** and follow the developer quick start below. |
 
 ### Windows review build
@@ -41,7 +41,7 @@ Your agents can help. **You choose the priorities.**
 - **Windows 10/11, x64.** Portable application; no installer or administrator access is required.
 - Game assets work offline after download. Intelligence-source links open in your default browser.
 - **Unsigned preview:** Windows or your organization may warn about or block an unsigned executable. Verify the checksum and follow your organization's policy. Do not disable security controls; use the browser version if needed.
-- [Release notes and all downloads](https://github.com/WardStarbird/Perception-SOC-Game/releases/tag/v0.3.1) / [SHA-256 checksums](https://github.com/WardStarbird/Perception-SOC-Game/releases/download/v0.3.1/SHA256SUMS.txt).
+- [Release notes and all downloads](https://github.com/WardStarbird/Perception-SOC-Game/releases/tag/v0.4.0) / [SHA-256 checksums](https://github.com/WardStarbird/Perception-SOC-Game/releases/download/v0.4.0/SHA256SUMS.txt).
 
 ```powershell
 Get-FileHash .\Glasshouse-Signal-War-Windows-x64.exe -Algorithm SHA256
@@ -51,13 +51,14 @@ Compare the result with the release's `SHA256SUMS.txt`. A checksum verifies file
 
 ## How to play in 30 seconds
 
-1. First time? Choose **LEARN TO PLAY**. Ready? Choose **LAUNCH PLAYBOOK**, select **Protect against a threat**, review **Tool Profile: ARTEX** and the four agent roles, then **Start session**. **Project Illume** and the other playbooks are coming-soon previews.
-2. **Click an intruder.** Kadji moves into range and your Red team focuses it.
-3. **Click Shield or Repair.** Support picks a destination; select an asset if you want to override it.
-4. **Click Swarm** when the pressure rises. Twenty-four extra agents join your response.
-5. **Pause whenever you want.** Inspect the threat, understand its technique, then resume.
+1. Choose **Easy / Normal / Hard** on the title screen. **Normal** is the default. First time? Try **LEARN TO PLAY**.
+2. Choose **LAUNCH PLAYBOOK**, select **Protect against a threat**, review the ARTEX session, then **Start session**.
+3. **Click an intruder.** Kadji moves into range and your standing Red team focuses it.
+4. **Click Shield or Repair.** Support picks a destination; select a top health indicator to override it.
+5. **Click Swarm.** Twenty-four agents split across active threats instead of piling onto your mark.
+6. **Pause anytime.** Clear three waves, then **Enter duel chamber** for the final confrontation.
 
-Keep **Identity, Public App and Core** online through three story chapters. **Datacenter health** shows the weakest critical service. The front-page tutorial highlights one action at a time; it is safe, self-paced, and can be skipped. **Guided** is the default incident; **Challenge** is in Controls.
+Protect **2 servers + Perception Core**, then **3 + Core**, then **all 4 + Core**. Match the small colored/numbered server markers to their health indicators at the top. Wave counters show active, incoming, contained, and remaining threats. After the floor is secured, face Onyx Sleet in a separate arena while protecting the Core uplink.
 
 | Action | Mouse-first | Optional shortcut |
 |---|---|---|
@@ -72,9 +73,10 @@ Keep **Identity, Public App and Core** online through three story chapters. **Da
 **Firing never reduces health.** Only hostile damage reduces critical-service integrity. Shielding absorbs damage; Green restores a chosen service. Heat and cooldowns govern the weapons.
 
 <details>
-  <summary>See the new title screen and guided tutorial</summary>
+  <summary>See the title screen, tutorial, and final chamber</summary>
   <p><img src="docs/images/title.png" alt="The cinematic GLASSHOUSE title scene, with Launch Playbook and Learn to Play." width="100%" /></p>
   <p><img src="docs/images/tutorial.png" alt="The safe tutorial highlights the next action and shows progress through six lessons." width="100%" /></p>
+  <p><img src="docs/images/duel.png" alt="The separate Onyx Sleet duel chamber and Core uplink." width="100%" /></p>
 </details>
 
 ## Feedback: help build the next release
@@ -93,9 +95,9 @@ GitHub reports are public. No account? **Copy report** in the game and send it t
 
 **An attack chain, not a shooting gallery.** Password spraying pressures Identity. Exposed applications become footholds. Web shells resist a quick cleanup. A fictional orchestrator changes its angle as you protect the organization.
 
-**Your AI, under your direction.** Standing Red agents follow your mark. Blue and Green support one critical service at a time. Temporary swarms act autonomously.
+**Your AI, under your direction.** Standing Red agents follow your mark. Temporary swarms divide across all live threats and rebalance as targets arrive or fall. Electric-blue shield operators and lime-green repair operators support one active service at a time.
 
-**Readable, not overwhelming.** Short radio beats explain what's happening. Threat intent, charge rings, tracked labels, and distinct silhouettes make the field legible. Detailed intelligence is optional.
+**Readable, not overwhelming.** Short radio beats explain what's happening. Compact server markers replace floating name cards. Web-shell cables, password-spray streams, exploit chevrons, and target warnings show which resource is being attacked. Detailed intelligence is optional.
 
 **An original digital world.** Glass vaults, a luminous core, midnight-blue architecture, coral/ivory operators, magenta adversaries, and optional synthesized sound. No movie assets or paid asset packs.
 
@@ -142,7 +144,7 @@ The desktop wrapper uses local bundled assets, a sandboxed renderer, context iso
 
 ### Validation and release automation
 
-**Automated tests** cover integrity, combat, story, controls, feedback, the daily action queue, navigation, graphics and desktop boundaries. A native-time browser walkthrough completed the full tutorial, checked physical S/1 input and feedback, then won the guided incident in **02:57**, without uncaught errors. Automated reference runs are not customer completion-time or fun benchmarks.
+**90 automated tests** cover integrity, progressive server activation, three difficulty levels, distributed swarms, the duel chamber, story, controls, feedback, navigation, graphics, and desktop boundaries. Simulated response policies acting every 1.5 seconds can win all three difficulties. A native-time Normal browser run cleared all three waves and the duel in **02:02**, then completed the tutorial, without uncaught errors. Automated reference runs are not customer completion-time or fun benchmarks.
 
 The [Pages workflow](.github/workflows/pages.yml) tests and publishes the browser game. The [Windows release workflow](.github/workflows/windows-release.yml) packages an executable and checksums for published version tags.
 

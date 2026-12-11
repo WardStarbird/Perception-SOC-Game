@@ -6,6 +6,9 @@ const beats = {
   identityCritical: ['BLUE / COMMS', 'Keep the door open', 'Identity is close to going dark. People still need a way in.', 'Click Shield or Repair. Choose Identity to override.'],
   appCritical: ['GREEN / COMMS', 'Keep Caldova reachable', 'The public app is close to going dark. Give its people a way back.', 'Click Repair. Choose Public app to override.'],
   coreCritical: ['BLUE / COMMS', 'The datacenter is buckling', 'The core is close to going dark. Keep the rest of Caldova connected.', 'Click Shield or Repair. Choose Core to override.'],
+  dataCritical: ['GREEN / COMMS', 'Protect the data', 'The data vault needs help. Keep its signal online.', 'Choose Data vault. Click Shield or Repair.'],
+  backupCritical: ['GREEN / COMMS', 'Keep recovery ready', 'The recovery server is under pressure. Do not lose the way back.', 'Choose Recovery. Click Shield or Repair.'],
+  floorSecured: ['BLUE / COMMS', 'Follow the signal', 'All four servers and the Core are online. Onyx has retreated to another chamber.', 'Enter the duel chamber.'],
   boss: ['RED / COMMS', 'Cut the directing signal', 'One signal is directing the others. Break its hold on Caldova.', 'Mark the orchestrator. Swarm adds pressure.'],
   bossBypass: ['BLUE / COMMS', 'They changed the angle', 'The enemy changed its angle after your shield. Watch for pressure elsewhere.', 'Watch service health. Blue can buy time.'],
   bossRecovery: ['GREEN / COMMS', 'Recovery drew new pressure', 'The orchestrator is leaning into recovery. Keep repairs and focused fire working together.', 'Click Repair if needed. Keep Red focused.'],
@@ -43,7 +46,7 @@ function livingEnemies(game) {
 function criticalService(game) {
   const services = [
     { id: 'core', health: game.core },
-    ...(game.assets ?? []).filter((asset) => asset.id === 'identity' || asset.id === 'app'),
+    ...(game.chamber === 'duel' ? [] : game.assets ?? []).filter((asset) => (asset.activeWave ?? 1) <= Math.max(1, game.wave ?? 1)),
   ];
   return services
     .filter((asset) => Number.isFinite(asset.health) && asset.health <= 35)
@@ -55,6 +58,7 @@ function criticalService(game) {
 function selectMissionBeat(game = {}) {
   if (game.status === 'won') return beat('won');
   if (game.status === 'lost') return beat('lost');
+  if (game.status === 'awaiting-duel') return beat('floorSecured');
   if (game.status === 'paused') {
     if (game.mode === 'training' && game.trainingStep === 5) return beat(game.trainingInspected ? 'practiceResume' : 'practiceInspect');
     return beat('paused');

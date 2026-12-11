@@ -13,9 +13,11 @@ import { placeWorldLabel } from './labels.js';
 import { getKeyAction, getMovementInput } from './input.js';
 import { createFeedbackReport, createFeedbackIssue } from './feedback.js';
 import { createTitleScene } from './title-scene.js';
+import { createAttackTell, updateAttackTell } from './attack-tells.js';
 import { getMissionBeat, getDebriefInsight } from './story.js';
 import { INTEL_REVIEWED, INTEL_SOURCES, THREAT_INTEL, PRODUCT_ROLES, GAME_METAPHOR } from './intel.js';
 import { createDatacenter } from './datacenter.js';
+import { createDuelChamber } from './duel-chamber.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -27,7 +29,7 @@ import {
   createShieldMaterial, createCombatEffects, disposeVisual,
 } from './visuals.js';
 import {
-  FINAL_WAVE, MAX_BARRIER, DIFFICULTIES,
+  FINAL_WAVE, MAX_BARRIER, DIFFICULTIES, getWaveProgress, CORE_DEFINITION, getActiveAssets, enterDuel,
   ASSET_DEFINITIONS, ROLES, THREATS, TRAINING_GOAL, getTrainingInstruction, getTargetInfo, getSuggestedSupportTarget, getDatacenterStatus,
   createGame, startGame, startTraining, tickGame, useAbility, useSwarm,
   issueMove, selectThreat, inspectThreat, clearThreatMark, selectAsset, togglePause, moveActor,
@@ -40,9 +42,11 @@ const counters = {
   ioc: 'It prioritizes Identity. Select the gateway, call Blue, then focus Red on the sprayer.',
   swarm: 'Fast and able to penetrate some shielding. Focus Red early; ask Green to repair the damage.',
   shell: 'Keep pressure on it to interrupt regeneration. Your Red Breach Pulse bypasses its armor.',
-  boss: 'Onyx coordinates reinforcements and accelerates below half health. Bring your Red swarm and keep support ready.',
+  boss: 'Onyx attacks the Core uplink and accelerates below half health. Focus Red, deploy your swarm, and protect the uplink.',
 };
 const canvas = $('world');
+document.documentElement.style.setProperty('--team-blue', ROLES.blue.color);
+document.documentElement.style.setProperty('--team-green', ROLES.green.color);
 const sound = createSoundscape();
 canvas.dataset.renderState = 'loading';
 function reportSceneFailure(message, error) {
@@ -83,6 +87,11 @@ const scene = new THREE.Scene();
 const camera = createIsometricCamera(window.innerWidth / window.innerHeight);
 const hdrSupported = renderer.extensions.has('EXT_color_buffer_float');
 const environment = createDatacenter(scene, renderer, hdrSupported);
+const datacenterFloor = new THREE.Group();
+datacenterFloor.add(...scene.children.filter((object) => !object.isLight));
+scene.add(datacenterFloor);
+const duelWorld = createDuelChamber();
+scene.add(duelWorld.group);
 const cameraTarget = new THREE.Vector3(2, 0, 6);
 let zoomSize = DEFAULT_VIEW_SIZE;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -131,7 +140,7 @@ for (const x of [-1.5, 10.5]) box(0.06, 0.025, 10, new THREE.MeshBasicMaterial({
 for (const z of [8, 18]) box(12, 0.025, 0.06, new THREE.MeshBasicMaterial({ color: 0x76b9ff }), trainingBay, 4.5, 0.04, z);
 scene.add(trainingBay);
 trainingBay.visible = false;
-const barriers = ['core', 'identity', 'app'].map((id) => {
+const barriers = [CORE_DEFINITION, ...ASSET_DEFINITIONS].map(({ id }) => {
   const asset = id === 'core' ? { x: 0, z: 0 } : ASSET_DEFINITIONS.find((entry) => entry.id === id);
   const material = createShieldMaterial();
   const object = mesh(new THREE.SphereGeometry(3.2, 32, 20), material, scene, asset.x, 1.4, asset.z);
@@ -167,6 +176,10 @@ let cameraTrauma = 0;
 let previousBeat = '';
 let feedbackContext = null;
 let resumeAfterFeedback = false;
+let previousWave = 0;
+let previousResting = false;
+let waveBannerTime = 0;
+let previousChamber = 'datacenter';
 
 function resize() {
   const aspect = window.innerWidth / window.innerHeight;
@@ -209,6 +222,10 @@ function chooseThreat(id) {
 }
 
 function chooseAsset(id) {
+  if (id !== 'core' && !getActiveAssets(game).some((asset) => asset.id === id)) {
+    showNotice('That server joins the defense in a later wave.');
+    return;
+  }
   if (game.mode === 'training' && game.status === 'running') {
     showNotice('The tutorial picks the service. Click the glowing action.');
     return;
@@ -217,6 +234,35 @@ function chooseAsset(id) {
   else selectAsset(game, id);
   dirty = true;
   if (game.status === 'paused') openIntel();
+}
+
+for (const asset of [...ASSET_DEFINITIONS, CORE_DEFINITION]) {
+  const { id } = asset;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'asset-button';
+  button.dataset.asset = id;
+  button.style.setProperty('--service-color', asset.color);
+  const name = document.createElement('span');
+  name.className = 'asset-name';
+  const marker = document.createElement('span');
+  marker.className = 'service-key';
+  marker.textContent = asset.marker;
+  name.append(marker, asset.shortName);
+  const meter = document.createElement('span');
+  meter.className = 'meter';
+  meter.setAttribute('aria-hidden', 'true');
+  const fill = document.createElement('i');
+  fill.id = `${id}-meter`;
+  meter.append(fill);
+  const value = document.createElement('b');
+  value.id = `${id}-value`;
+  value.textContent = '100%';
+  const attack = document.createElement('small');
+  attack.className = 'asset-attack';
+  attack.hidden = true;
+  button.append(name, value, meter, attack);
+  document.querySelector('.asset-rail').append(button);
 }
 
 function createThreatControls(enemy) {
@@ -259,9 +305,8 @@ function syncActors(dt = 0) {
     removeView(view);
     enemyViews.delete(id);
     const intent = enemyIntents.get(id);
-    scene.remove(intent.line, intent.ring);
-    intent.line.geometry.dispose();
-    intent.line.material.dispose();
+    scene.remove(intent.tell, intent.ring);
+    disposeVisual(intent.tell);
     intent.ring.geometry.dispose();
     intent.ring.material.dispose();
     enemyIntents.delete(id);
@@ -274,15 +319,10 @@ function syncActors(dt = 0) {
     if (!enemyViews.has(enemy.id)) {
       enemyViews.set(enemy.id, createEnemy(enemy));
       createThreatControls(enemy);
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(6), 3));
-      const line = new THREE.Line(geometry, new THREE.LineBasicMaterial({
-        color: THREATS[enemy.type].color, transparent: true, opacity: 0.4, depthWrite: false,
-      }));
-      line.frustumCulled = false;
+      const tell = createAttackTell(enemy.type);
       const ring = floorRing(1, THREATS[enemy.type].color);
-      scene.add(line);
-      enemyIntents.set(enemy.id, { line, ring });
+      scene.add(tell);
+      enemyIntents.set(enemy.id, { tell, ring });
     }
     const group = enemyViews.get(enemy.id);
     group.visible = !(game.mode === 'training' && game.trainingStep === 0 && enemy.trainingDummy);
@@ -290,14 +330,10 @@ function syncActors(dt = 0) {
     const destination = enemy.targetId ? getTargetInfo(game, enemy.targetId) : game.player;
     group.rotation.y = Math.atan2(destination.x - enemy.x, destination.z - enemy.z);
     const intent = enemyIntents.get(enemy.id);
-    intent.line.visible = intent.ring.visible = Boolean(enemy.attacking && enemy.targetId);
-    if (intent.line.visible) {
-      const points = intent.line.geometry.attributes.position;
-      points.setXYZ(0, enemy.x, 0.16, enemy.z);
-      points.setXYZ(1, destination.x, 0.16, destination.z);
-      points.needsUpdate = true;
-      const charge = 1 - Math.min(1, enemy.attackTimer / Math.max(THREATS[enemy.type].interval, DIFFICULTIES[game.difficulty].windup));
-      intent.line.material.opacity = 0.12 + charge * 0.5;
+    intent.ring.visible = Boolean(enemy.attacking && enemy.targetId);
+    const charge = 1 - Math.min(1, enemy.attackTimer / Math.max(THREATS[enemy.type].interval, DIFFICULTIES[game.difficulty].windup));
+    updateAttackTell(intent.tell, enemy, destination, charge, dt, reducedMotion);
+    if (intent.ring.visible) {
       intent.ring.position.set(destination.x, 0.09, destination.z);
       intent.ring.scale.setScalar(destination.radius + 0.5);
       intent.ring.material.opacity = 0.2 + charge * 0.6;
@@ -344,7 +380,7 @@ function syncActors(dt = 0) {
   heroRing.scale.setScalar(1 + Math.sin(visualTime * 2) * 0.035);
   for (const barrier of barriers) {
     const shield = game.shields[barrier.id];
-    barrier.object.visible = shield.strength > 0 && shield.time > 0;
+    barrier.object.visible = shield.strength > 0 && shield.time > 0 && (barrier.id === 'core' || getActiveAssets(game).some((asset) => asset.id === barrier.id));
     if (game.shieldEvents.some((event) => event.targetId === barrier.id) && dt > 0) barrier.impact = 1;
     barrier.impact = Math.max(0, barrier.impact - dt * 2);
     barrier.material.uniforms.uTime.value = visualTime;
@@ -403,6 +439,10 @@ function updateWorldLabels() {
   if (inField) projectLabel($('hero-label'), new THREE.Vector3(game.player.x, 3.2, game.player.z));
   if (!$('training-marker').hidden) projectLabel($('training-marker'), new THREE.Vector3(TRAINING_GOAL.x, 0.7, TRAINING_GOAL.z));
   if (!$('move-marker').hidden) projectLabel($('move-marker'), new THREE.Vector3(game.moveTarget.x, 0.3, game.moveTarget.z));
+  if (!$('hero-label').hidden) {
+    const rect = $('hero-label').getBoundingClientRect();
+    occupied.push({ x: rect.x, y: rect.y, width: rect.width, height: rect.height });
+  }
   for (const enemy of ordered) {
     const label = enemyLabels.get(enemy.id);
     const cluster = enemy.trainingDummy && ['pulse', 'swarm'].includes(enemy.practiceGroup)
@@ -437,8 +477,8 @@ function resetGame(next) {
   for (const group of [...enemyViews.values(), ...allyViews.values()]) removeView(group);
   enemyViews.clear(); allyViews.clear();
   for (const intent of enemyIntents.values()) {
-    scene.remove(intent.line, intent.ring);
-    intent.line.geometry.dispose(); intent.line.material.dispose();
+    scene.remove(intent.tell, intent.ring);
+    disposeVisual(intent.tell);
     intent.ring.geometry.dispose(); intent.ring.material.dispose();
   }
   enemyIntents.clear();
@@ -452,6 +492,11 @@ function resetGame(next) {
   titleOpen = next.status === 'ready';
   cameraTrauma = 0;
   previousBeat = '';
+  previousWave = 0;
+  previousResting = false;
+  waveBannerTime = 0;
+  previousChamber = 'datacenter';
+  if ($('duel-entry').open) $('duel-entry').close();
   if ($('playbook-dialog').open) $('playbook-dialog').close();
   if ($('intel-dialog').open) $('intel-dialog').close();
   if ($('help-dialog').open) $('help-dialog').close();
@@ -535,6 +580,8 @@ function showPlaybookStep(setup) {
   $('playbook-back').hidden = !setup;
   $('playbook-footer').hidden = !setup;
   $('start-session').disabled = !setup || canvas.dataset.renderState !== 'ready';
+  const settings = DIFFICULTIES[$('difficulty').value];
+  $('session-difficulty').textContent = `${settings.name} / ${settings.waveSizes.join(' / ')} threats across three waves`;
   (setup ? $('playbook-article') : $('playbook-search')).focus();
 }
 
@@ -572,7 +619,7 @@ function openFeedback() {
   if ($('feedback-dialog').open) return;
   feedbackContext = {
     version: GAME_VERSION, platform: location.protocol === 'glasshouse:' ? 'Windows desktop' : 'Browser',
-    mode: titleOpen ? 'Title' : game.mode === 'training' ? 'Tutorial' : 'Incident',
+    mode: titleOpen ? 'Title' : game.mode === 'training' ? 'Tutorial' : game.chamber === 'duel' ? 'Boss duel' : 'Incident',
     difficulty: game.difficulty, phase: `${game.wave} / ${FINAL_WAVE}`,
     time: formatTime(game.time), state: game.status,
   };
@@ -641,6 +688,18 @@ function swarm() {
 }
 
 $('train').addEventListener('click', openPlaybooks);
+$('enter-duel').addEventListener('click', () => {
+  if (!enterDuel(game)) { showNotice('Clear all three waves before entering the duel.'); return; }
+  $('duel-entry').close();
+  zoomSize = DEFAULT_VIEW_SIZE;
+  resize();
+  renderer.shadowMap.needsUpdate = true;
+  keys.clear();
+  dirty = true;
+  canvas.focus({ preventScroll: true });
+});
+$('leave-duel').addEventListener('click', () => resetGame(createGame()));
+$('duel-entry').addEventListener('cancel', (event) => event.preventDefault());
 $('playbook-search').addEventListener('input', filterPlaybooks);
 $('protect-playbook').addEventListener('click', () => showPlaybookStep(true));
 $('playbook-back').addEventListener('click', () => showPlaybookStep(false));
@@ -739,7 +798,7 @@ canvas.addEventListener('pointerdown', (event) => {
   canvas.focus({ preventScroll: true });
   const rect = canvas.getBoundingClientRect();
   pickRay.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1), camera);
-  const hit = pickRay.intersectObjects([...enemyViews.values()].filter((view) => view.visible).concat(environment.blockers), true)[0];
+  const hit = pickRay.intersectObjects([...enemyViews.values()].filter((view) => view.visible).concat(game.chamber === 'duel' ? duelWorld.blockers : environment.blockers), true)[0];
   if (hit && event.button === 0) {
     if (hit.object.userData.enemyId !== undefined) { chooseThreat(hit.object.userData.enemyId); return; }
     if (hit.object.userData.assetId) { chooseAsset(hit.object.userData.assetId); return; }
@@ -754,7 +813,7 @@ canvas.addEventListener('pointerdown', (event) => {
   dirty = true;
 });
 window.addEventListener('keydown', (event) => {
-  if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target.isContentEditable || $('playbook-dialog').open || $('help-dialog').open || $('feedback-dialog').open) return;
+  if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target.isContentEditable || $('duel-entry').open || $('playbook-dialog').open || $('help-dialog').open || $('feedback-dialog').open) return;
   if (event.code === 'KeyQ' && !event.repeat && ['running', 'paused'].includes(game.status)) {
     event.preventDefault();
     holdRed();
@@ -866,9 +925,26 @@ function updateUI() {
   $('result-screen').hidden = !terminal || titleOpen;
   $('pause-screen').hidden = game.status !== 'paused' || titleOpen || $('help-dialog').open || $('intel-dialog').open || $('feedback-dialog').open;
   $('mode-name').textContent = game.status === 'paused' ? 'Paused' : game.mode === 'training' ? 'Tutorial' : DIFFICULTIES[game.difficulty].name;
-  $('wave-label').textContent = game.mode === 'training' ? 'CALDOVA SOC / PRACTICE' : `PHASE ${game.wave} / ${FINAL_WAVE}`;
-  $('wave-title').textContent = game.mode === 'training' ? 'Find your feet.' : game.nextWave > 0 ? 'Link broken.' : ['Stolen trust.', 'A foothold.', 'The conductor.'][Math.max(0, game.wave - 1)];
-  $('threat-count').textContent = game.mode === 'training' ? 'Safe. Self-paced. Pause anytime.' : game.nextWave > 0 ? `Next phase in ${Math.ceil(game.nextWave)}s` : 'Keep all three assets online.';
+  $('wave-label').textContent = game.mode === 'training' ? 'CALDOVA SOC / PRACTICE' : game.chamber === 'duel' ? 'FINAL DUEL / ONYX SLEET' : `WAVE ${game.wave} / ${FINAL_WAVE}`;
+  $('wave-title').textContent = game.mode === 'training' ? 'Find your feet.' : game.chamber === 'duel' ? 'Protect the Core uplink.' : `Protect ${getActiveAssets(game).length} servers + Perception Core`;
+  if (game.mode === 'training') $('threat-count').textContent = 'Safe. Self-paced. Pause anytime.';
+  else {
+    const progress = getWaveProgress(game);
+    $('threat-count').textContent = game.nextWave > 0 ? `Wave clear. Next wave in ${Math.ceil(game.nextWave)}s` : `${progress.active} active / ${progress.incoming} incoming`;
+    $('wave-progress-label').textContent = `${progress.cleared} / ${progress.total} contained / ${progress.remaining} left`;
+    $('wave-progress').max = Math.max(1, progress.total);
+    $('wave-progress').value = progress.cleared;
+    $('wave-progress').setAttribute('aria-label', 'Threats contained this wave');
+    if (game.chamber === 'duel') {
+      const boss = game.enemies.find((enemy) => enemy.type === 'boss');
+      $('threat-count').textContent = 'Defeat Onyx. Keep the uplink online.';
+      $('wave-progress-label').textContent = boss ? `${Math.ceil(boss.health)} / ${boss.maxHealth} boss integrity` : 'Directing signal contained';
+      $('wave-progress').max = DIFFICULTIES[game.difficulty].bossHealth;
+      $('wave-progress').value = boss?.health ?? 0;
+      $('wave-progress').setAttribute('aria-label', 'Onyx Sleet health');
+    }
+  }
+  $('wave-banner').hidden = !inField || tutorial || waveBannerTime <= 0;
   $('mission-time').textContent = formatTime(game.time);
   const instruction = getTrainingInstruction(game);
   const learned = {
@@ -876,7 +952,7 @@ function updateUI() {
     blue: game.mode !== 'training' || game.trainingStep >= 2,
     green: game.mode !== 'training' || game.trainingStep >= 3,
   };
-  const shortName = { identity: 'Identity', app: 'Apps', core: 'Core' };
+  const shortName = Object.fromEntries([...ASSET_DEFINITIONS, CORE_DEFINITION].map((asset) => [asset.id, asset.shortName]));
   for (const role of Object.keys(ROLES)) {
     const remaining = game.abilityCooldowns[role];
     $(`${role}-command`).hidden = !learned[role];
@@ -888,15 +964,25 @@ function updateUI() {
     if (role !== 'red') $(`${role}-command`).title = `${role === 'blue' ? 'Shield' : 'Repair'} ${shortName[destination]}. Select an asset to override.`;
   }
   for (const asset of [{ id: 'core', health: game.core }, ...game.assets]) {
-    $(`${asset.id}-value`).textContent = `${Math.ceil(asset.health)}%`;
-    $(`${asset.id}-meter`).style.width = `${asset.health}%`;
+    const attackers = game.enemies.filter((enemy) => enemy.attacking && enemy.targetId === asset.id);
     const button = document.querySelector(`[data-asset="${asset.id}"]`);
-    button.setAttribute('aria-pressed', String(game.selectedAssetId === asset.id));
-    button.classList.toggle('shielded', game.shields[asset.id].strength > 12 && game.shields[asset.id].time > 0);
-    button.title = `${getTargetInfo(game, asset.id).name}: ${Math.ceil(asset.health)}% integrity, ${Math.ceil(game.shields[asset.id].strength)} shield.`;
-    button.classList.toggle('warning', asset.health < 40 || game.enemies.some((enemy) => enemy.attacking && enemy.targetId === asset.id && enemy.attackTimer < 2));
+    button.hidden = asset.id !== 'core' && !getActiveAssets(game).some((active) => active.id === asset.id);
+    const attackLabel = button.querySelector('.asset-attack');
+    attackLabel.hidden = !attackers.length;
+    attackLabel.textContent = attackers.length > 1 ? `${attackers.length} ACTIVE ATTACKS` : attackers.length ? {
+      ttp: 'ACTIVE SCAN', ioc: 'PASSWORD SPRAY', swarm: 'EXPLOIT ATTACK', shell: 'WEB SHELL LINK', boss: 'PROXY ASSAULT',
+    }[attackers[0].type] : '';
+    for (const button of document.querySelectorAll(`[data-asset="${asset.id}"]`)) {
+      button.querySelector('b').textContent = `${Math.ceil(asset.health)}%`;
+      button.querySelector('.meter i').style.width = `${asset.health}%`;
+      button.setAttribute('aria-pressed', String(game.selectedAssetId === asset.id));
+      button.classList.toggle('shielded', game.shields[asset.id].strength > 12 && game.shields[asset.id].time > 0);
+      button.title = `${getTargetInfo(game, asset.id).name}: ${Math.ceil(asset.health)}% integrity, ${Math.ceil(game.shields[asset.id].strength)} shield. Click to choose a Shield or Repair destination; pause to inspect.`;
+      button.classList.toggle('warning', asset.health < 40 || game.enemies.some((enemy) => enemy.attacking && enemy.targetId === asset.id && enemy.attackTimer < 2));
+    }
   }
   const datacenter = getDatacenterStatus(game);
+  $('health-caption').textContent = game.chamber === 'duel' ? 'CORE UPLINK' : 'DATACENTER HEALTH';
   $('health-value').textContent = `${Math.ceil(datacenter.health)}%`;
   $('health-meter').style.width = `${datacenter.health}%`;
   $('health-status').textContent = datacenter.health >= 100 ? 'All systems online' : `${shortName[datacenter.id]} needs repair`;
@@ -973,7 +1059,7 @@ function renderDebrief() {
   $('result-blue-detail').textContent = game.stats.shielded > 0 ? 'Shielding absorbed incoming damage and bought time to respond.' : 'Shields stood ready. No incoming damage needed interception.';
   $('result-green-detail').textContent = game.stats.repaired > 0 ? 'Restored critical-service integrity.' : 'Standing by. Your services needed no repairs.';
   $('result-time').textContent = formatTime(game.time);
-  $('result-health').textContent = `${Math.ceil(getDatacenterStatus(game).health)}%`;
+  $('result-health').textContent = `${Math.ceil(Math.min(game.core, ...game.assets.map((asset) => asset.health)))}%`;
   $('result-shots').textContent = game.shotsFired.toLocaleString('en-US');
   $('result-ttps').replaceChildren(...game.stats.ttps.map((ttp) => {
     const chip = document.createElement('span');
@@ -1001,6 +1087,20 @@ function frame(now) {
       game.player.yaw = Math.atan2(dx, dz);
     }
     tickGame(game, dt);
+    if (game.mode === 'mission') {
+      if (game.chamber !== previousChamber || game.wave !== previousWave || (game.nextWave > 0 && !previousResting)) {
+        const cleared = game.nextWave > 0;
+        $('wave-banner-title').textContent = game.chamber === 'duel' ? 'FINAL DUEL' : cleared ? `WAVE ${game.wave} CLEAR` : `WAVE ${game.wave} / ${FINAL_WAVE}`;
+        $('wave-banner-copy').textContent = game.chamber === 'duel' ? 'Cut the directing signal.' : cleared ? 'Regroup. Repair. Get ready.' : `${getActiveAssets(game).length} servers + Perception Core / ${getWaveProgress(game).total} threats`;
+        waveBannerTime = 2.6;
+        dirty = true;
+        sound.cue('chapter');
+      }
+      previousWave = game.wave;
+      previousResting = game.nextWave > 0;
+      previousChamber = game.chamber;
+    }
+    waveBannerTime = Math.max(0, waveBannerTime - dt);
     if (game.mode === 'mission' && game.wave === 1 && game.spawnedThisWave >= 2 && !openingAnnounced) {
       openingAnnounced = true;
       sound.cue('chapter');
@@ -1020,8 +1120,12 @@ function frame(now) {
   }
   if (titleOpen) titleWorld.update(visualTime, visualDt);
   else syncActors(visualDt);
+  datacenterFloor.visible = game.chamber !== 'duel';
+  duelWorld.group.visible = game.chamber === 'duel';
+  if (game.status === 'awaiting-duel' && !$('duel-entry').open) { keys.clear(); $('duel-entry').showModal(); }
   const desired = titleOpen
     ? new THREE.Vector3(game.player.x - 2, 0, game.player.z + 2)
+    : game.chamber === 'duel' ? new THREE.Vector3()
     : game.mode === 'training' && [2, 3].includes(game.trainingStep)
       ? new THREE.Vector3(0, 0, -4)
       : new THREE.Vector3(game.player.x * 0.5, 0, game.player.z * 0.5);
@@ -1030,7 +1134,7 @@ function frame(now) {
   const shotOffset = reducedMotion ? new THREE.Vector3() : new THREE.Vector3(Math.sin(visualTime * 78) * cameraTrauma, 0, Math.cos(visualTime * 64) * cameraTrauma);
   positionIsometricCamera(camera, cameraTarget.clone().add(shotOffset));
   environment.update(visualTime, reducedMotion ? 0 : visualDt, game.assets, game.core, game);
-  environment.revealHero(camera, hero.position, visualDt);
+  if (game.chamber !== 'duel') environment.revealHero(camera, hero.position, visualDt);
   combatEffects.update(visualDt);
   updateWorldLabels();
   if (noticeTime > 0 && game.status !== 'paused') {

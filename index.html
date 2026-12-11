@@ -14,7 +14,7 @@
       <header class="masthead">
         <a class="wordmark" href="./" aria-label="Glasshouse home" data-hud-surface><span class="brand-mark" aria-hidden="true">G</span><span>GLASSHOUSE<small>CALDOVA / PERCEPTION</small></span></a>
         <nav class="header-actions" aria-label="Field tools" data-hud-surface>
-          <span id="mode-name">Guided</span>
+          <span id="mode-name">Normal</span>
           <button id="sound-toggle" type="button" aria-pressed="false" title="Toggle procedural game sound">Sound off</button>
           <button id="intel-button" type="button">Intel <kbd>I</kbd></button>
           <button id="feedback-button" type="button">Feedback</button>
@@ -26,6 +26,7 @@
         <span class="eyebrow">CALDOVA / PERCEPTION</span>
         <h1 id="game-title" aria-label="GLASSHOUSE: Signal War"><span class="title-glass">GLASS</span><span class="title-house">HOUSE</span><small>SIGNAL WAR</small></h1>
         <p class="title-deck">Your agents. Your call. Keep Caldova online.</p>
+        <label class="title-difficulty" for="difficulty">DIFFICULTY<select id="difficulty"><option value="guided">Easy</option><option value="normal" selected>Normal</option><option value="challenge">Hard</option></select></label>
         <div class="title-choices">
           <button id="train" class="primary-button" type="button" disabled>LAUNCH PLAYBOOK <span aria-hidden="true">&rarr;</span></button>
           <button id="practice" class="tutorial-button" type="button" disabled><strong>LEARN TO PLAY</strong><small>Start here</small><span aria-hidden="true">&nearr;</span></button>
@@ -39,23 +40,21 @@
       </aside>
 
       <section id="hud" hidden aria-label="Mission controls">
+        <aside id="wave-banner" class="wave-banner" role="status" hidden data-hud-surface><strong id="wave-banner-title"></strong><span id="wave-banner-copy"></span></aside>
         <section class="objective" data-hud-surface>
           <div class="eyebrow"><span id="wave-label"></span><time id="mission-time">00:00</time></div>
           <h2 id="wave-title"></h2>
           <p id="threat-count"></p>
+          <div class="wave-progress"><span id="wave-progress-label"></span><progress id="wave-progress" max="1" value="0" aria-label="Threats contained this wave"></progress></div>
         </section>
-        <nav class="asset-rail" aria-label="Service health. Optional Shield or Repair destination override." data-hud-surface>
-          <button class="asset-button" data-asset="identity" type="button" title="Identity: keep people signing in. Click to direct the next Shield or Repair here."><span>Identity</span><b id="identity-value">100%</b><span class="meter"><i id="identity-meter"></i></span></button>
-          <button class="asset-button" data-asset="app" type="button" title="Public app: keep Caldova reachable. Click to direct the next Shield or Repair here."><span>Public app</span><b id="app-value">100%</b><span class="meter"><i id="app-meter"></i></span></button>
-          <button class="asset-button" data-asset="core" type="button" title="Core: keep the network online. Click to direct the next Shield or Repair here."><span>Core</span><b id="core-value">100%</b><span class="meter"><i id="core-meter"></i></span></button>
-        </nav>
+        <nav class="asset-rail" aria-label="Numbered service health. Colors and numbers match the server markers." data-hud-surface></nav>
         <div class="view-tools" role="group" aria-label="Camera" data-hud-surface>
           <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
           <button id="zoom-out" type="button" aria-label="Zoom out">&minus;</button>
           <button id="center-camera" type="button" aria-label="Center camera on Kadji" title="Center on Kadji">KB</button>
         </div>
-        <section class="health-card" aria-label="Datacenter health" title="The weakest critical service sets datacenter health. Keep Identity, Public app and Core online." data-hud-surface>
-          <small>DATACENTER HEALTH</small>
+        <section class="health-card" aria-label="Active service health" title="The weakest active service sets health. In the duel, protect the Core uplink." data-hud-surface>
+          <small id="health-caption">DATACENTER HEALTH</small>
           <strong id="health-value">100%</strong>
           <span class="meter"><i id="health-meter"></i></span>
           <span id="health-status">All systems online</span>
@@ -125,6 +124,7 @@
         </section>
         <section id="playbook-session" class="playbook-content" aria-label="Review session" hidden>
           <h3>Required inputs</h3>
+          <p id="session-difficulty" class="intel-label"></p>
           <p class="playbook-intro">Review your playbook before starting the session.</p>
           <label class="playbook-input" for="playbook-article">Threat intelligence article<select id="playbook-article" required><option value="artex">Tool Profile: ARTEX</option></select></label>
           <details id="playbook-agents" open>
@@ -158,6 +158,14 @@
           <p>Simulated session. No live tenant connection.</p>
           <div><button id="cancel-playbook" class="secondary-button" type="button">Cancel</button><button id="start-session" class="primary-button" type="button" disabled>Start session <span aria-hidden="true">&rarr;</span></button></div>
         </footer>
+      </dialog>
+
+      <dialog id="duel-entry" aria-labelledby="duel-entry-title">
+        <span class="eyebrow">ALL THREE WAVES CLEARED</span>
+        <h2 id="duel-entry-title">The floor is secure.</h2>
+        <p>Four servers. One core. Still online.</p>
+        <p>Onyx Sleet has retreated into a separate chamber. Take your agents through, protect the Core uplink, and cut its directing signal.</p>
+        <div class="help-actions"><button id="leave-duel" class="secondary-button" type="button">Return to title</button><button id="enter-duel" class="primary-button" type="button" autofocus>ENTER DUEL CHAMBER</button></div>
       </dialog>
 
       <dialog id="intel-dialog" aria-labelledby="inspect-title">
@@ -194,9 +202,9 @@
           <dt>Click a threat</dt><dd>Mark it. Kadji approaches and fires; Red follows your mark.</dd>
           <dt>Shield <kbd>2</kbd></dt><dd>One click. Blue protects the best destination.</dd>
           <dt>Repair <kbd>3</kbd></dt><dd>One click. Green repairs the best destination.</dd>
-          <dt>Want to choose?</dt><dd>Click Identity, Public app or Core before Shield or Repair to override the automatic choice.</dd>
+          <dt>Want to choose?</dt><dd>Click a numbered health indicator before Shield or Repair. Its color and number match the server.</dd>
           <dt>Pulse <kbd>E</kbd></dt><dd>Red hits nearby threats, bypassing armor.</dd>
-          <dt>Swarm <kbd>1</kbd></dt><dd>Call 24 temporary Red reinforcements.</dd>
+          <dt>Swarm <kbd>1</kbd></dt><dd>24 Red agents split across active threats. Your standing team still follows your mark.</dd>
           <dt>Hold <kbd>Q</kbd></dt><dd>Clear Red's mark. Summoned swarms keep acting.</dd>
           <dt>Pause <kbd>Space</kbd></dt><dd>Stop time. Inspect a threat; explicitly mark to queue an attack.</dd>
         </dl>
@@ -205,12 +213,12 @@
           <p>Wheel or + / &minus; to zoom. KB centers on Kadji. WASD or arrow keys move; S is backward. X remains a legacy backward alias. P or Escape also pauses.</p>
           <div class="options-row"><span>Kadji auto-fire</span><button id="auto-attack" type="button" aria-pressed="false">Off <kbd>F</kbd></button></div>
         </details>
-        <div class="options-row"><label for="difficulty">Next mission</label><select id="difficulty"><option value="guided">Guided</option><option value="challenge">Challenge</option></select></div>
+        <p class="fine-print">Choose Easy, Normal, or Hard on the title screen. Wave counters show active, incoming, and remaining threats. Clear all three waves to enter the separate boss chamber.</p>
         <div class="help-actions">
           <button id="deploy" class="secondary-button" type="button" disabled>DEPLOY MISSION</button>
           <button id="help-tutorial" class="secondary-button" type="button" disabled>PLAY TUTORIAL</button>
         </div>
-        <p class="fine-print">Protect all three critical services. Datacenter health reflects the weakest service. Firing never reduces health; heat and cooldowns govern your weapons.</p>
+        <p class="fine-print">Protect 2, then 3, then all 4 servers plus Perception Core. Datacenter health reflects the weakest active service. Firing never reduces health; heat and cooldowns govern your weapons.</p>
       </dialog>
 
       <dialog id="feedback-dialog" aria-labelledby="feedback-title">

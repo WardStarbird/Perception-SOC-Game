@@ -45,7 +45,15 @@ Selecting the available playbook opens a review screen with **Tool Profile: ARTE
 
 The safe, self-paced **tutorial** highlights one action at a time: move to the light, mark a target, use Pulse, intercept a volley, restore the app, deploy a swarm, then pause and inspect. Services are selected for you in the tutorial. The incident resets integrity and cooldowns; **Skip** is available on the coach panel.
 
-**Guided** is the default mission: slower arrivals and movement, a four-hostile cap, longer attack warnings, reduced damage, and ten-second breathers. The opening pressures Identity and Apps simultaneously: choose which attacker Red contains and where support buys time. Idle teams cannot win for you. Directed play is tested to win within five simulation minutes; the reference strategy takes about three. This is not a measured customer success rate. **Challenge** retains the faster, less forgiving combat rules.
+Choose **Easy, Normal, or Hard on the title screen** before launching. Normal is the default. Each level changes the number and arrival rate of threats, concurrent pressure, damage, and final boss integrity.
+
+| Difficulty | Wave 1 / 2 / 3 threats | Concurrent threat cap | Boss integrity |
+|---|---|---|---|
+| Easy | 4 / 6 / 5 | 4 | 700 |
+| Normal | 6 / 9 / 7 | 5 | 900 |
+| Hard | 8 / 12 / 10 | 8 | 1,100 |
+
+These are datacenter-wave totals; the boss is a separate final encounter. The opening still pressures Identity and Apps simultaneously, with short radio instructions. Idle teams cannot win for you. Automated policies making decisions every 1.5 seconds can win all three levels; this is not a human completion-time or fun benchmark.
 
 ## Controls
 
@@ -54,7 +62,7 @@ The safe, self-paced **tutorial** highlights one action at a time: move to the l
 | Click floor | Move Kadji along a route around racks and the core |
 | Click threat / threat label during live play | Mark for Red; automatically approach and attack |
 | Click threat while paused / optional threat list | Inspect only; explicitly queue an attack in Intel if wanted |
-| Click asset / asset status | Override automatic support targeting; click again to return to automatic. Inspect while paused |
+| Click asset / numbered top health indicator | Override automatic support targeting; click again to return to automatic. Inspect while paused |
 | WASD / arrow keys | Direct screen-relative movement; S is backward. X remains a legacy backward alias |
 | Mouse wheel / on-screen + and minus buttons | Zoom the isometric view |
 | E | Red Breach Pulse |
@@ -70,13 +78,15 @@ The safe, self-paced **tutorial** highlights one action at a time: move to the l
 
 No mouse capture or aiming is required. Kadji remains the playable Red lead. Inspection does not change Red's existing combat order. While paused, explicitly choose **Queue attack for Red** to change it, or queue a movement destination. **Hold Red** is also available in Intel to revoke a queued attack without resuming. It cancels pursuit but preserves a separately ordered retreat route. Combat abilities execute only after resuming. Switching away from the browser also pauses live play.
 
+Small colored/numbered markers identify the services without floating name cards. Match **1 Identity**, **2 Public app**, **3 Data vault**, **4 Recovery**, and **P Perception Core** to the top health indicators. Only the current wave's protected services appear there. Click an indicator to direct support; click again to restore automatic targeting. Paused clicks inspect.
+
 ## Validation scope
 
-The automated suite covers datacenter integrity, player-led targeting, free weapon fire, support targeting, fictional boss adaptation, story priorities, feedback privacy/link limits, input mapping, label placement, tutorial payoffs, navigation, pause/reduced-motion behavior, graphics helpers, an idle loss, and a guided win within five simulation minutes.
+The automated suite covers active-service integrity, progressive server activation, wave accounting, balanced swarm assignment, three difficulty wins, duel entry/bounds, typed attack tells, title-agent visibility, story, feedback, navigation, tutorial payoffs, pause/reduced motion, graphics, and desktop boundaries.
 
 Native-time browser checks exercise the complete tutorial, wrong support destinations, inspection versus queued attacks, cease-fire controls, and off-camera marker placement. Desktop HUD checks measure the clipped rectangle union of visible HUD surfaces and world labels at 1280x720 and 1440x900 against a 70% unobstructed-playfield target. Optional paused dialogs are intentionally excluded.
 
-A native-time browser walkthrough completed all six tutorial lessons, verified physical S/1 input and feedback, and won all three story chapters in **02:57** without uncaught errors. These automated reference runs are not customer completion-time or fun benchmarks.
+A native-time Normal browser run cleared all three progressive waves and the separate duel in **02:02**, observed password sprays and a live web-shell cable, and then completed all six tutorial lessons without uncaught errors. The simulation clock was not modified. These automated reference runs are not customer completion-time or fun benchmarks.
 
 AI security/gamer personas informed this pass and its follow-up fixes. Their source/screenshot assessments are not human customer playtesting, measured fun, accessibility certification, or broad hardware-performance validation.
 
@@ -84,25 +94,29 @@ AI security/gamer personas informed this pass and its follow-up fixes. Their sou
 
 Deploy as **Red**, with four persistent Red, four Blue, and four Green game agents. Red teammates hold fire until you mark a threat; inspecting one is not a mark. Blue and Green provide modest local support, concentrated at the destination you command. Their one-click actions recommend a destination from current pressure, damage and existing shields; selecting an asset overrides that recommendation. Cooldowns are independent, so shielding does not prevent an immediate repair.
 
-The story moves from borrowed identities to an application foothold and a directing signal. A marked threat gets the relevant short explanation rather than an unrelated instruction. Incoming attack tethers and charge rings show which destination is threatened. The final proxy periodically redirects pressure away from strong shields and active recovery, then chooses supporting enemies for that opening. This is transparent rule-based game behavior, not a claim that Onyx Sleet learns during an intrusion.
+The story moves from borrowed identities to an application foothold and a directing signal. A marked threat gets the relevant short explanation rather than an unrelated instruction. Persistent web-shell cables, three-stream password sprays, exploit chevrons, scanning rings, and violet boss signals lead to the attacked resource. Charge rings and top health warnings reinforce that destination. These are visual game metaphors, not real network topology or offensive functionality.
 
-Survive three attack phases while keeping the **identity gateway**, **public app cluster** and **network core** above zero. **Datacenter health is the lowest integrity among those critical services.** If one goes offline, the incident ends and the health indicator reaches zero. Kadji has no separate personal health pool; enemies attack organizational services.
+Wave 1 protects **Identity, Public App, and Perception Core**. Wave 2 activates **Data Vault**; wave 3 adds **Recovery Server**. **Datacenter health is the lowest integrity among active critical services.** A dormant server is not targeted and cannot be selected for support. Losing any active service ends the mission.
+
+Wave banners announce each arrival and clearance. The counter separates active threats, queued arrivals, actual neutralizations, and threats left. It resets for each wave; it does not count merely spawning an enemy as clearing it.
+
+After wave 3, time waits at **Enter duel chamber**. Secured servers retain their integrity outside combat. Kadji and the teams move into a distinct, bounded arena for the Onyx Sleet proxy duel. The Core uplink carries its integrity into this fight and can still be shielded/repaired; abilities and Swarm recharge for the new encounter. No extra enemies spawn in the duel. Victory requires containing the proxy, not simply clearing wave 3. Kadji has no separate personal health pool.
 
 **Shots never consume service integrity.** Player, standing Red and swarm fire are counted for the response report, but do not spend a shared health resource. Weapon heat and cooldowns create the firing rhythm.
 
 Hostile attacks reduce the targeted service's integrity after its own shield absorbs what it can. Racks block shots and movement. Threat tethers, charge rings and service warnings show where incoming damage is aimed.
 
 - **Red / Breach Pulse:** stronger carbine; deals 100 damage to each enemy within 14 arena units.
-- **Blue / Aegis Field:** creates an 80-point shield for eight seconds at **one recommended or chosen service**: Identity, Apps or Core.
-- **Green / Restore Protocol:** restores up to 40 integrity at **one chosen service**. It can also restore 10 points of that service's existing active shield.
+- **Blue / Aegis Field:** creates an 80-point shield for eight seconds at **one recommended or chosen active service**. Electric-blue helmets, hexagonal markers, fields, and UI distinguish Blue.
+- **Green / Restore Protocol:** restores up to 40 integrity at **one chosen active service**. It can also restore 10 points of that service's existing active shield. Lime helmets, cross markers, and repair motes distinguish Green.
 
-Cooldowns persist independently: Red 14 seconds, Blue 16, Green 18. Service integrity caps at 100. The carbine overheats at 100 heat and unlocks after cooling to 30. Cleared phases provide a ten-second breather in Guided or four seconds in Challenge. Victory awards a core-integrity score bonus.
+Cooldowns persist independently within an encounter: Red 14 seconds, Blue 16, Green 18. Service integrity caps at 100. The carbine overheats at 100 heat and unlocks after cooling to 30. Cleared waves provide ten seconds of breathing room on Easy, eight on Normal, or six on Hard. Victory awards a core-integrity score bonus.
 
 ### Agent swarms
 
 Press **1** to deploy **24 additional Red agents for 8 seconds**, with a **30-second cooldown**. The twelve original playbook agents remain when reinforcements leave.
 
-- **Red:** standing teammates support your mark; temporary swarms seek hostiles autonomously. Both navigate around racks and respect cover.
+- **Red:** standing teammates support your mark. Temporary swarms divide evenly across active threats, independently of your mark, and rebalance when threats arrive or fall. Agents still travel around cover and need a clear shot; an assignment is not an instant kill.
 - **Blue:** agents maintain small local shields. A commanded field protects only its chosen destination; another asset cannot borrow that shield.
 - **Green:** agents repair their assigned service and existing active shield.
 
@@ -120,7 +134,7 @@ Up to four priority threats carry plain-language names, selectable ATT&CK labels
 | Credential Sprayer / Elevated | [T1110.003: Password Spraying](https://attack.mitre.org/techniques/T1110/003/) | Targets identity infrastructure with three-hit bursts at range. |
 | ARTEX Exploiter / High | [T1190: Exploit Public-Facing Application](https://attack.mitre.org/techniques/T1190/) | Fast attacks prioritize public apps; 20% of damage penetrates shields. |
 | Web Shell Anchor / Severe | [T1505.003: Web Shell](https://attack.mitre.org/techniques/T1505/003/) | 40% armor; regenerates six health per second after two seconds without a hit. Red's pulse bypasses armor. |
-| Onyx Sleet proxy / Critical | [G0138: Andariel / Onyx Sleet actor](https://attack.mitre.org/groups/G0138/) | Fictional orchestration: chooses openings around shields/recovery, summons supporting archetypes every 14 seconds in Guided or six in Challenge, and accelerates below half health. |
+| Onyx Sleet proxy / Critical | [G0138: Andariel / Onyx Sleet actor](https://attack.mitre.org/groups/G0138/) | Separate-chamber duel against the Core uplink; accelerates below half health. No endless reinforcements. |
 
 These are deliberately different combat rules, not real exploits, measured success rates, or official ATT&CK severity ratings. The four techniques are ARTEX capability mappings, **not an asserted Onyx Sleet campaign chain**. Microsoft's password-spraying example concerns Storm-0940. Its Onyx Sleet reporting assesses PDF-lure creation as highly likely AI-assisted while describing human-directed operations. [T1566.001: Spearphishing Attachment](https://attack.mitre.org/techniques/T1566/001/) belongs to that actor intelligence, not to the boss's powers or the list of simulated techniques.
 
