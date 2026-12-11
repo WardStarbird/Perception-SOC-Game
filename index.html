@@ -27,7 +27,7 @@
         <h1 id="game-title" aria-label="GLASSHOUSE: Signal War"><span class="title-glass">GLASS</span><span class="title-house">HOUSE</span><small>SIGNAL WAR</small></h1>
         <p class="title-deck">Your agents. Your call. Keep Caldova online.</p>
         <div class="title-choices">
-          <button id="train" class="primary-button" type="button" disabled>BEGIN INCIDENT <span aria-hidden="true">&rarr;</span></button>
+          <button id="train" class="primary-button" type="button" disabled>LAUNCH PLAYBOOK <span aria-hidden="true">&rarr;</span></button>
           <button id="practice" class="tutorial-button" type="button" disabled><strong>LEARN TO PLAY</strong><small>Start here</small><span aria-hidden="true">&nearr;</span></button>
         </div>
         <div class="title-links"><button id="title-intel" type="button">Intel</button><button id="title-help" type="button">Controls</button><button id="title-feedback" type="button">Feedback</button></div>
@@ -103,6 +103,62 @@
       <aside id="pause-screen" class="pause-banner" hidden aria-label="Tactical pause" data-hud-surface>
         <strong>TIME IS YOURS.</strong><span>Inspect freely. Orders wait.</span><button id="resume" type="button">Resume <kbd>Space</kbd></button>
       </aside>
+
+      <dialog id="playbook-dialog" aria-labelledby="playbook-title" data-step="catalog">
+        <header class="playbook-header">
+          <button id="playbook-back" class="playbook-icon-button" type="button" aria-label="Back to playbooks" hidden>&larr;</button>
+          <div><span class="eyebrow">CALDOVA / PLAYBOOKS</span><h2 id="playbook-title">What would you like your agents to do?</h2></div>
+          <button id="close-playbooks" class="playbook-icon-button" type="button" aria-label="Close playbooks">&times;</button>
+        </header>
+        <section id="playbook-catalog" class="playbook-content" aria-label="Choose a playbook">
+          <p class="playbook-intro">Pick a playbook to get started.</p>
+          <input id="playbook-search" type="search" aria-label="Find a playbook" placeholder="Find a playbook" autocomplete="off" spellcheck="false" />
+          <div class="playbook-grid">
+            <button class="playbook-card" type="button" disabled><span class="playbook-badge illume" aria-hidden="true">IL</span><strong>Project Illume</strong><span>A new playbook is taking shape.</span><small>Coming soon</small></button>
+            <button id="protect-playbook" class="playbook-card playable" type="button"><span class="playbook-badge" aria-hidden="true">TI</span><strong>Protect against a threat</strong><span>Read the intelligence. Map attack paths. Keep Caldova online.</span><small>Available now <span aria-hidden="true">&rarr;</span></small></button>
+            <button class="playbook-card" type="button" disabled><span class="playbook-badge detection" aria-hidden="true">DA</span><strong>Detect emerging threats</strong><span>Turn emerging intelligence into detection priorities.</span><small>Coming soon</small></button>
+            <button class="playbook-card" type="button" disabled><span class="playbook-badge" aria-hidden="true">HT</span><strong>Hunt threat activity</strong><span>Look for signs of an adversary's activity.</span><small>Coming soon</small></button>
+            <button class="playbook-card" type="button" disabled><span class="playbook-badge recon" aria-hidden="true">IA</span><strong>Investigate attack</strong><span>Reconstruct an attack and understand its impact.</span><small>Coming soon</small></button>
+            <button class="playbook-card" type="button" disabled><span class="playbook-badge" aria-hidden="true">TI</span><strong>Extract threat intelligence</strong><span>Identify techniques, indicators, and response guidance.</span><small>Coming soon</small></button>
+          </div>
+          <p id="playbook-empty" role="status" hidden>No matching playbooks. Try &ldquo;Protect&rdquo; or &ldquo;Illume&rdquo;.</p>
+        </section>
+        <section id="playbook-session" class="playbook-content" aria-label="Review session" hidden>
+          <h3>Required inputs</h3>
+          <p class="playbook-intro">Review your playbook before starting the session.</p>
+          <label class="playbook-input" for="playbook-article">Threat intelligence article<select id="playbook-article" required><option value="artex">Tool Profile: ARTEX</option></select></label>
+          <details id="playbook-agents" open>
+            <summary>Agents (4)</summary>
+            <p>Product roles represented in this simulated playbook.</p>
+            <div class="playbook-agent-grid">
+              <article class="playbook-agent">
+                <header><span class="playbook-badge" aria-hidden="true">TI</span><div><h3>Threat Intelligence Agent</h3><small>Microsoft / role reference</small></div></header>
+                <p>Extracts attack patterns, indicators, and defensive context from threat intelligence.</p>
+                <details><summary>View details</summary><p>This demo uses sourced ARTEX technique notes, not live intelligence retrieval.</p></details>
+              </article>
+              <article class="playbook-agent">
+                <header><span class="playbook-badge recon" aria-hidden="true">R</span><div><h3>Recon Agent</h3><small>Microsoft / role reference</small></div></header>
+                <p>Maps exposure and possible attack paths to help prioritize the response.</p>
+                <details><summary>View details</summary><p>The arena is predefined. The game does not scan your environment.</p></details>
+              </article>
+              <article class="playbook-agent">
+                <header><span class="playbook-badge detection" aria-hidden="true">DA</span><div><h3>Detection Authoring Agent</h3><small>Microsoft / role reference</small></div></header>
+                <p>Identifies detection gaps and helps turn new intelligence into detection coverage.</p>
+                <details><summary>View details</summary><p>Game tells explain incoming attacks. No detection rules are deployed.</p></details>
+              </article>
+              <article class="playbook-agent">
+                <header><span class="playbook-badge posture" aria-hidden="true">PP</span><div><h3>Posture Prioritization Agent</h3><small>Microsoft / role reference</small></div></header>
+                <p>Prioritizes exposure and remediation opportunities by their potential impact.</p>
+                <details><summary>View details</summary><p>Shield and Repair are game metaphors. No tenant settings are changed.</p></details>
+              </article>
+            </div>
+          </details>
+        </section>
+        <footer id="playbook-footer" class="playbook-footer" hidden>
+          <p>Simulated session. No live tenant connection.</p>
+          <div><button id="cancel-playbook" class="secondary-button" type="button">Cancel</button><button id="start-session" class="primary-button" type="button" disabled>Start session <span aria-hidden="true">&rarr;</span></button></div>
+        </footer>
+      </dialog>
 
       <dialog id="intel-dialog" aria-labelledby="inspect-title">
         <button id="close-intel" class="close-button" type="button" aria-label="Close intel">&times;</button>

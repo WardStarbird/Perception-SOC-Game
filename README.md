@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://wardstarbird.github.io/Perception-SOC-Game/"><strong>PLAY IN YOUR BROWSER</strong></a>
   &nbsp; / &nbsp;
-  <a href="https://github.com/WardStarbird/Perception-SOC-Game/releases/download/v0.3.0/Glasshouse-Signal-War-Windows-x64.exe"><strong>DOWNLOAD WINDOWS .EXE</strong></a>
+  <a href="https://github.com/WardStarbird/Perception-SOC-Game/releases/download/v0.3.1/Glasshouse-Signal-War-Windows-x64.exe"><strong>DOWNLOAD WINDOWS .EXE</strong></a>
   &nbsp; / &nbsp;
   <a href="https://github.com/WardStarbird/Perception-SOC-Game/fork"><strong>FORK THE GAME</strong></a>
 </p>
@@ -33,7 +33,7 @@ Your agents can help. **You choose the priorities.**
 | | Start playing |
 |---|---|
 | **Browser** | **[Launch the game](https://wardstarbird.github.io/Perception-SOC-Game/)**. No install or sign-in. Use a desktop browser with WebGL2 and graphics acceleration. |
-| **Windows** | **[Download the portable x64 executable](https://github.com/WardStarbird/Perception-SOC-Game/releases/download/v0.3.0/Glasshouse-Signal-War-Windows-x64.exe)**. Download, open, and play. The game and browser runtime are bundled; Node.js is not required. |
+| **Windows** | **[Download the portable x64 executable](https://github.com/WardStarbird/Perception-SOC-Game/releases/download/v0.3.1/Glasshouse-Signal-War-Windows-x64.exe)**. Download, open, and play. The game and browser runtime are bundled; Node.js is not required. |
 | **Source** | **[Fork this repository](https://github.com/WardStarbird/Perception-SOC-Game/fork)** and follow the developer quick start below. |
 
 ### Windows review build
@@ -41,7 +41,7 @@ Your agents can help. **You choose the priorities.**
 - **Windows 10/11, x64.** Portable application; no installer or administrator access is required.
 - Game assets work offline after download. Intelligence-source links open in your default browser.
 - **Unsigned preview:** Windows or your organization may warn about or block an unsigned executable. Verify the checksum and follow your organization's policy. Do not disable security controls; use the browser version if needed.
-- [Release notes and all downloads](https://github.com/WardStarbird/Perception-SOC-Game/releases/tag/v0.3.0) / [SHA-256 checksums](https://github.com/WardStarbird/Perception-SOC-Game/releases/download/v0.3.0/SHA256SUMS.txt).
+- [Release notes and all downloads](https://github.com/WardStarbird/Perception-SOC-Game/releases/tag/v0.3.1) / [SHA-256 checksums](https://github.com/WardStarbird/Perception-SOC-Game/releases/download/v0.3.1/SHA256SUMS.txt).
 
 ```powershell
 Get-FileHash .\Glasshouse-Signal-War-Windows-x64.exe -Algorithm SHA256
@@ -51,7 +51,7 @@ Compare the result with the release's `SHA256SUMS.txt`. A checksum verifies file
 
 ## How to play in 30 seconds
 
-1. First time? Choose **LEARN TO PLAY** on the front page. Or **BEGIN INCIDENT** to jump in.
+1. First time? Choose **LEARN TO PLAY**. Ready? Choose **LAUNCH PLAYBOOK**, select **Protect against a threat**, review **Tool Profile: ARTEX** and the four agent roles, then **Start session**. **Project Illume** and the other playbooks are coming-soon previews.
 2. **Click an intruder.** Kadji moves into range and your Red team focuses it.
 3. **Click Shield or Repair.** Support picks a destination; select an asset if you want to override it.
 4. **Click Swarm** when the pressure rises. Twenty-four extra agents join your response.
@@ -73,7 +73,7 @@ Keep **Identity, Public App and Core** online through three story chapters. **Da
 
 <details>
   <summary>See the new title screen and guided tutorial</summary>
-  <p><img src="docs/images/title.png" alt="The cinematic GLASSHOUSE title scene, with Begin Incident and Learn to Play." width="100%" /></p>
+  <p><img src="docs/images/title.png" alt="The cinematic GLASSHOUSE title scene, with Launch Playbook and Learn to Play." width="100%" /></p>
   <p><img src="docs/images/tutorial.png" alt="The safe tutorial highlights the next action and shows progress through six lessons." width="100%" /></p>
 </details>
 

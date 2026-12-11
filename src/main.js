@@ -48,7 +48,8 @@ canvas.dataset.renderState = 'loading';
 function reportSceneFailure(message, error) {
   if (canvas.dataset.renderState === 'error') return;
   canvas.dataset.renderState = 'error';
-  $('train').disabled = $('deploy').disabled = $('practice').disabled = $('help-tutorial').disabled = true;
+  $('train').disabled = $('deploy').disabled = $('practice').disabled = $('help-tutorial').disabled = $('start-session').disabled = true;
+  if ($('playbook-dialog').open) $('playbook-dialog').close();
   $('fatal').textContent = message;
   $('fatal').hidden = false;
   console.error(message, error);
@@ -451,6 +452,7 @@ function resetGame(next) {
   titleOpen = next.status === 'ready';
   cameraTrauma = 0;
   previousBeat = '';
+  if ($('playbook-dialog').open) $('playbook-dialog').close();
   if ($('intel-dialog').open) $('intel-dialog').close();
   if ($('help-dialog').open) $('help-dialog').close();
   resumeAfterFeedback = false;
@@ -513,6 +515,36 @@ function holdRed() {
 function openHelp() {
   pauseGame();
   $('help-dialog').showModal();
+}
+
+function filterPlaybooks() {
+  const query = $('playbook-search').value.trim().toLowerCase();
+  let matches = 0;
+  for (const card of document.querySelectorAll('.playbook-card')) {
+    card.hidden = !card.textContent.toLowerCase().includes(query);
+    if (!card.hidden) matches++;
+  }
+  $('playbook-empty').hidden = matches > 0;
+}
+
+function showPlaybookStep(setup) {
+  $('playbook-dialog').dataset.step = setup ? 'session' : 'catalog';
+  $('playbook-title').textContent = setup ? 'Protect against a threat' : 'What would you like your agents to do?';
+  $('playbook-catalog').hidden = setup;
+  $('playbook-session').hidden = !setup;
+  $('playbook-back').hidden = !setup;
+  $('playbook-footer').hidden = !setup;
+  $('start-session').disabled = !setup || canvas.dataset.renderState !== 'ready';
+  (setup ? $('playbook-article') : $('playbook-search')).focus();
+}
+
+function openPlaybooks() {
+  keys.clear();
+  $('playbook-search').value = '';
+  filterPlaybooks();
+  showPlaybookStep(false);
+  $('playbook-dialog').showModal();
+  $('playbook-search').focus();
 }
 
 function updateFeedbackPreview() {
@@ -608,7 +640,24 @@ function swarm() {
   dirty = true;
 }
 
-$('train').addEventListener('click', deploy);
+$('train').addEventListener('click', openPlaybooks);
+$('playbook-search').addEventListener('input', filterPlaybooks);
+$('protect-playbook').addEventListener('click', () => showPlaybookStep(true));
+$('playbook-back').addEventListener('click', () => showPlaybookStep(false));
+$('close-playbooks').addEventListener('click', () => $('playbook-dialog').close());
+$('cancel-playbook').addEventListener('click', () => $('playbook-dialog').close());
+$('playbook-dialog').addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  event.preventDefault();
+  event.stopPropagation();
+  $('playbook-dialog').close();
+});
+$('playbook-dialog').addEventListener('close', () => { if (titleOpen) $('train').focus({ preventScroll: true }); });
+$('start-session').addEventListener('click', () => {
+  if (!$('playbook-article').reportValidity()) return;
+  $('playbook-dialog').close();
+  deploy();
+});
 $('practice').addEventListener('click', train);
 $('help-tutorial').addEventListener('click', train);
 $('tutorial-skip').addEventListener('click', deploy);
@@ -705,7 +754,7 @@ canvas.addEventListener('pointerdown', (event) => {
   dirty = true;
 });
 window.addEventListener('keydown', (event) => {
-  if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target.isContentEditable || $('help-dialog').open || $('feedback-dialog').open) return;
+  if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target.isContentEditable || $('playbook-dialog').open || $('help-dialog').open || $('feedback-dialog').open) return;
   if (event.code === 'KeyQ' && !event.repeat && ['running', 'paused'].includes(game.status)) {
     event.preventDefault();
     holdRed();

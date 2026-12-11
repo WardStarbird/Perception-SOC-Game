@@ -10,7 +10,7 @@ This is a gameplay prototype, **not an Unreal Engine project or an Xbox build**.
 
 ## Play
 
-[Play GLASSHOUSE: Signal War](https://wardstarbird.github.io/Perception-SOC-Game/) in a desktop WebGL2-capable browser. Choose **LEARN TO PLAY** or **BEGIN INCIDENT** on the front page; pause whenever you want.
+[Play GLASSHOUSE: Signal War](https://wardstarbird.github.io/Perception-SOC-Game/) in a desktop WebGL2-capable browser. Choose **LEARN TO PLAY**, or **LAUNCH PLAYBOOK** to configure a session; pause whenever you want.
 
 ## Run
 
@@ -37,7 +37,11 @@ The [Pages workflow](../.github/workflows/pages.yml) tests and builds `main` for
 
 ## Start here
 
-The opening uses a separate cinematic tableau, not the gameplay warehouse as a menu backdrop. **BEGIN INCIDENT** starts a guided incident immediately; **LEARN TO PLAY** is a prominent first-page option. One short radio beat explains the current threat and next useful action. No keyboard memorization is required.
+The opening uses a separate cinematic tableau, not the gameplay warehouse as a menu backdrop. **LAUNCH PLAYBOOK** opens the searchable catalog. Only **Protect against a threat** is available; **Project Illume** replaces Triage alert as a coming-soon card, and the other playbooks remain disabled.
+
+Selecting the available playbook opens a review screen with **Tool Profile: ARTEX** and four reference roles: Threat Intelligence, Recon, Detection Authoring, and Posture Prioritization. The game starts only when you choose **Start session**. Back returns to the catalog; Cancel, Close, or Escape returns to the title without starting combat. These are simulated inputs and role descriptions, not a live product connection.
+
+**LEARN TO PLAY** remains a separate front-page action. One short radio beat explains the current threat and next useful action. No keyboard memorization is required.
 
 The safe, self-paced **tutorial** highlights one action at a time: move to the light, mark a target, use Pulse, intercept a volley, restore the app, deploy a swarm, then pause and inspect. Services are selected for you in the tutorial. The incident resets integrity and cooldowns; **Skip** is available on the coach panel.
 

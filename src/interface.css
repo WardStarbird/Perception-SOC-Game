@@ -335,6 +335,51 @@ select { max-width: 65%; padding: 9px; background: #102338; border: 1px solid #b
 .feedback-actions a { text-decoration: none; }
 .feedback-actions a[aria-disabled="true"] { opacity: 0.45; cursor: default; }
 .feedback-status { color: var(--blue); font-size: 14px; }
+#playbook-dialog { width: min(1040px,94vw); max-height: 90vh; padding: 0; overflow: hidden; background: linear-gradient(135deg,#102338,#091523); }
+#playbook-dialog[open] { display: flex; flex-direction: column; }
+.playbook-header { display: flex; align-items: flex-start; gap: 14px; padding: 25px 28px 20px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+.playbook-header > div { flex: 1; min-width: 0; }
+.playbook-header .eyebrow { color: var(--blue); letter-spacing: 3px; }
+.playbook-header h2 { font-size: clamp(26px,3vw,34px); margin: 8px 0 0; }
+.playbook-icon-button { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 3px; background: #07111f66; font-size: 26px; }
+.playbook-icon-button:hover { border-color: var(--amber); color: var(--amber); }
+.playbook-content { padding: 0 28px 26px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.playbook-intro { margin: 18px 0; }
+#playbook-search { display: block; width: min(330px,100%); min-height: 44px; padding: 10px 14px; margin: 0 0 20px; border: 1px solid #62ddf380; border-radius: 3px; background: #07111f99; color: var(--ivory); font: 15px 'IBM Plex Sans',sans-serif; }
+#playbook-search::placeholder { color: var(--muted); }
+#playbook-search:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+.playbook-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.playbook-card { display: grid; justify-items: start; gap: 9px; min-width: 0; padding: 20px; border: 1px solid var(--line); border-radius: 4px; background: #07111f66; text-align: left; }
+.playbook-card strong { font: 700 25px/1.1 'Rajdhani',sans-serif; }
+.playbook-card > span:not(.playbook-badge) { color: #c3cfda; font-size: 14px; line-height: 1.5; }
+.playbook-card small { color: var(--muted); font: 500 10px 'IBM Plex Mono',monospace; text-transform: uppercase; letter-spacing: 1px; }
+.playbook-card:disabled { opacity: 0.6; }
+.playbook-card.playable { border-color: #62ddf3a6; background: linear-gradient(130deg,#183b50,#102338); }
+.playbook-card.playable small { color: var(--amber); }
+.playbook-card.playable:hover { border-color: var(--amber); background: #20455a; box-shadow: inset 3px 0 var(--amber); }
+.playbook-badge { display: inline-grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 4px; background: var(--blue); color: var(--ink); font: 500 11px 'IBM Plex Mono',monospace; }
+.playbook-badge.illume { background: var(--amber); }
+.playbook-badge.recon { background: var(--red); }
+.playbook-badge.detection { background: #98b3ff; }
+.playbook-badge.posture { background: var(--green); }
+#playbook-session > h3 { margin-top: 20px; }
+.playbook-input { display: grid; gap: 8px; color: var(--blue); font-size: 13px; }
+.playbook-input select { width: 100%; max-width: 100%; min-height: 44px; color: var(--ivory); }
+#playbook-agents > summary { font: 700 23px 'Rajdhani',sans-serif; }
+.playbook-agent-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px 32px; margin-top: 22px; }
+.playbook-agent { min-width: 0; }
+.playbook-agent header { display: flex; align-items: flex-start; gap: 11px; }
+.playbook-agent h3 { margin: 0 0 4px; font-size: 23px; line-height: 1.1; }
+.playbook-agent small { color: var(--muted); font-size: 12px; }
+.playbook-agent p { font-size: 14px; line-height: 1.55; margin: 12px 0; }
+.playbook-agent details { border: 0; margin-top: 0; padding-top: 0; }
+.playbook-agent summary { color: var(--blue); font-size: 13px; }
+.playbook-agent details p { padding-left: 12px; border-left: 2px solid var(--line); }
+.playbook-footer { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 18px 28px; border-top: 1px solid var(--line); background: #07111f99; flex-shrink: 0; }
+.playbook-footer p { margin: 0; color: var(--muted); font-size: 12px; }
+.playbook-footer > div { display: flex; gap: 10px; }
+.playbook-footer .secondary-button { background: transparent; min-width: 100px; }
+.playbook-footer .primary-button { min-width: 160px; }
 @media (max-width: 1100px) {
   .title-screen { width: min(460px,44%); left: 6%; bottom: auto; padding-left: 0; }
   .title-screen h1 { font-size: clamp(94px,10.6vw,140px); }
@@ -358,4 +403,10 @@ select { max-width: 65%; padding: 9px; background: #102338; border: 1px solid #b
   .title-choices { max-width: 300px; }
   .title-screen > small { font-size: 12px; }
   .feedback-actions { grid-template-columns: 1fr; }
+  .playbook-header { padding: 18px 16px; gap: 9px; }
+  .playbook-content { padding-left: 18px; padding-right: 18px; }
+  .playbook-grid, .playbook-agent-grid { grid-template-columns: 1fr; }
+  .playbook-footer { padding: 14px 18px; flex-wrap: wrap; }
+  .playbook-footer > div { width: 100%; }
+  .playbook-footer > div > button { flex: 1; min-width: 0; }
 }
