@@ -1,0 +1,6 @@
+entity.glasshouse:scout.name=ARTEX Scout
+entity.glasshouse:sprayer.name=Credential Sprayer
+entity.glasshouse:exploiter.name=ARTEX Exploiter
+entity.glasshouse:identity.name=Identity Gateway
+entity.glasshouse:app.name=Public App Cluster
+entity.glasshouse:core.name=Perception Core
