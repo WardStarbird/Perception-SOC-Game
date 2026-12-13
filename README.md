@@ -34,7 +34,7 @@ Your agents can help. **You choose the priorities.**
 |---|---|
 | **Browser** | **[Launch the game](https://wardstarbird.github.io/Perception-SOC-Game/)**. No install or sign-in. Use a desktop browser with WebGL2 and graphics acceleration. |
 | **Windows** | **[Download the portable x64 executable](https://github.com/WardStarbird/Perception-SOC-Game/releases/download/v0.4.0/Glasshouse-Signal-War-Windows-x64.exe)**. Download, open, and play. The game and browser runtime are bundled; Node.js is not required. |
-| **Minecraft (prototype)** | **[Bedrock add-on](minecraft/README.md)**. Wave 1 in first person with the three role abilities, for Minecraft Bedrock on Windows. A separate, early build: releases after v0.4.0 include `Glasshouse-Signal-War.mcaddon`; until then, build it from the `minecraft` folder. |
+| **Minecraft (prototype)** | **[Bedrock add-on](minecraft/README.md)**. All three defense waves in first person with the three role abilities, for Minecraft Bedrock on Windows. A separate, early build: releases after v0.4.0 include `Glasshouse-Signal-War.mcaddon`; until then, build it from the `minecraft` folder. |
 | **Source** | **[Fork this repository](https://github.com/WardStarbird/Perception-SOC-Game/fork)** and follow the developer quick start below. |
 
 ### Windows review build

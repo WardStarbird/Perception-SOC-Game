@@ -4,3 +4,6 @@ entity.glasshouse:exploiter.name=ARTEX Exploiter
 entity.glasshouse:identity.name=Identity Gateway
 entity.glasshouse:app.name=Public App Cluster
 entity.glasshouse:core.name=Perception Core
+entity.glasshouse:shell.name=Web Shell Anchor
+entity.glasshouse:data.name=Data Vault
+entity.glasshouse:backup.name=Recovery Server

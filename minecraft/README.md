@@ -1,17 +1,17 @@
 # GLASSHOUSE: Signal War for Minecraft Bedrock (prototype)
 
-A first playable port of the [browser game](../README.md) (v0.4.0) as a Minecraft Bedrock add-on. A game, not a security product.
+A playable port of the [browser game](../README.md)'s three defense waves (v0.4.0) as a Minecraft Bedrock add-on. A game, not a security product.
 
-**Status: server-tested, not yet played.** On Bedrock Dedicated Server 1.26.70.3 the packs load without content errors and a headless session runs end to end: the arena builds, threats spawn, walk to their targets and attack, hits are credited correctly, and both the win and loss paths finish with a report. Not yet checked in the game client: how the mobs and services look, the Playbook menu, right-clicking the role items, and the HUD.
+**Status: server-tested, not yet played.** On Bedrock Dedicated Server 1.26.70.3 the packs load without content errors and headless sessions run end to end: the arena builds, threats spawn, walk to their targets and attack, hits are credited correctly, all three waves play through with their pauses and new services, the Web Shell Anchor's armour and regeneration work, and both the win and loss paths finish with a report. Not yet checked in the game client: how the mobs and services look, the Playbook menu, right-clicking the role items, and the HUD.
 
 ## What is in it
 
 - A 49 x 49 command floor that builds around you.
-- Wave 1 of the original: Identity Gateway, Public App Cluster and Perception Core under attack by ARTEX Scouts, Credential Sprayers and ARTEX Exploiters, on Easy, Normal or Hard.
-- Three role items: **Breach Pulse** (red), **Aegis Field** (blue), **Restore Protocol** (green), with the original numbers and cooldowns.
+- The three datacenter waves of the original, on Easy, Normal or Hard. Wave 1 protects the Identity Gateway, Public App Cluster and Perception Core from ARTEX Scouts, Credential Sprayers and ARTEX Exploiters. Wave 2 brings the Data Vault online and adds the Web Shell Anchor: 40% armour, and it regenerates when left alone for two seconds. Wave 3 adds the Recovery Server. There is a short pause between waves.
+- Three role items: **Breach Pulse** (red, ignores armour), **Aegis Field** (blue), **Restore Protocol** (green), with the original cooldowns and service numbers.
 - A HUD line with service integrity, wave counters and cooldowns, and a response report at the end.
 
-Not yet: waves 2 and 3, the Web Shell Anchor, the Onyx duel, agent teams, Swarm, tutorial, custom art.
+Not yet: the Onyx duel after wave 3 (the session ends with the floor secured), agent teams, Swarm, tutorial, custom art.
 
 ## Install and play
 
@@ -24,7 +24,7 @@ Fight threats with the sword and bow. Use the blue or green item while looking a
 
 If the Playbook does nothing, these do the same job: `/scriptevent glasshouse:build`, `/scriptevent glasshouse:start normal`, `/scriptevent glasshouse:reset`, `/scriptevent glasshouse:kit`.
 
-Headless check (no player needed, the area must be loaded, for example by a ticking area): `/scriptevent glasshouse:selftest <x> <y> <z> [easy|normal|hard]` builds and starts a session and logs progress to the content log; `/scriptevent glasshouse:pulse` then fires Shield, Repair and Pulse.
+Headless check (no player needed, the area must be loaded, for example by a ticking area): `/scriptevent glasshouse:selftest <x> <y> <z> [easy|normal|hard] [auto]` builds and starts a session and logs progress to the content log; with `auto`, a scripted defender fights so every wave is reached. `/scriptevent glasshouse:pulse` fires Shield, Repair and Pulse, and `/scriptevent glasshouse:shelltest` adds a wounded Web Shell Anchor to watch it regenerate.
 
 To see script or pack errors, turn on **Settings > Creator > Enable Content Log GUI**.
 
@@ -38,7 +38,7 @@ To see script or pack errors, turn on **Settings > Creator > Enable Content Log 
 | Carbine, heat | Vanilla sword and bow |
 | Click a health indicator to direct support | Look at the service when using the item |
 
-Threat health is rescaled for Minecraft weapons (20 / 30 / 16). Damage to services, shields, repairs and cooldowns keep the original values.
+Threat health is rescaled for Minecraft weapons (Scout 20, Sprayer 30, Exploiter 16, Web Shell Anchor 60), and Breach Pulse is rescaled with it (35, which clears everything except the Anchor). Damage to services, shields, repairs and cooldowns keep the original values.
 
 ## Develop
 
@@ -56,6 +56,6 @@ npm run check
 npm run build
 ```
 
-Mob looks reuse Mojang's own skeleton, stray, cave spider and end crystal client definitions under `glasshouse:` identifiers. Built against game 1.26.65, `@minecraft/server` 2.4.0 and `@minecraft/server-ui` 2.0.0.
+Mob looks reuse Mojang's own skeleton, stray, cave spider, wither skeleton and end crystal client definitions under `glasshouse:` identifiers. Built against game 1.26.65, `@minecraft/server` 2.4.0 and `@minecraft/server-ui` 2.0.0.
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

@@ -5,8 +5,8 @@
 export const ARENA_HALF = 24;
 export const MAX_INTEGRITY = 100;
 export const MAX_BARRIER = 100;
-/** The prototype stops after this wave. The original game has three, then a duel. */
-export const FINAL_WAVE = 1;
+/** The floor is secured after this wave. The original then moves to the Onyx duel, which is not ported yet. */
+export const FINAL_WAVE = 3;
 
 export const DIFFICULTIES = {
   easy: { name: 'Easy', waveSizes: [4, 6, 5], spawnInterval: 7, maxHostiles: 4, damage: 0.3, intermission: 10, opening: 2 },
@@ -23,7 +23,10 @@ export const SERVICES = [
 ];
 
 export const ROLES = {
-  red: { name: 'RED', ability: 'BREACH PULSE', cooldown: 14, pulseDamage: 100, pulseRadius: 14 },
+  // The original pulse deals 100 against 45-170 health. Threat health here is about
+  // 0.35 of the original, so the pulse is too: it clears lesser threats and takes
+  // roughly 58% off a Web Shell Anchor, ignoring its armour.
+  red: { name: 'RED', ability: 'BREACH PULSE', cooldown: 14, pulseDamage: 35, pulseRadius: 14 },
   blue: { name: 'BLUE', ability: 'AEGIS FIELD', cooldown: 16, shield: 80, duration: 8 },
   green: { name: 'GREEN', ability: 'RESTORE PROTOCOL', cooldown: 18, repair: 40, shieldRepair: 10 },
 };
@@ -31,10 +34,14 @@ export const ROLES = {
 // `damage` is integrity removed per landed hit, before the difficulty multiplier.
 // Hit rates live in the entity files; the exploiter's value keeps the original
 // 7.5 integrity/second at Minecraft's one-second melee rhythm.
+// `health` is rescaled for Minecraft weapons and must match the entity files.
 export const THREATS = {
-  scout: { name: 'ARTEX SCOUT', ttp: 'T1595', technique: 'Active Scanning', damage: 7, score: 120 },
-  sprayer: { name: 'CREDENTIAL SPRAYER', ttp: 'T1110.003', technique: 'Password Spraying', damage: 10, score: 180, targetAsset: 'identity' },
-  exploiter: { name: 'ARTEX EXPLOITER', ttp: 'T1190', technique: 'Exploit Public-Facing Application', damage: 7.5, penetration: 0.2, score: 120, targetAsset: 'app' },
+  scout: { name: 'ARTEX SCOUT', ttp: 'T1595', technique: 'Active Scanning', damage: 7, score: 120, health: 20 },
+  sprayer: { name: 'CREDENTIAL SPRAYER', ttp: 'T1110.003', technique: 'Password Spraying', damage: 10, score: 180, health: 30, targetAsset: 'identity' },
+  exploiter: { name: 'ARTEX EXPLOITER', ttp: 'T1190', technique: 'Exploit Public-Facing Application', damage: 7.5, penetration: 0.2, score: 120, health: 16, targetAsset: 'app' },
+  // 40% armour; regenerates after two seconds without a hit (6 of 170 per second
+  // in the original, the same share of 60 here). Breach Pulse ignores the armour.
+  shell: { name: 'WEB SHELL ANCHOR', ttp: 'T1505.003', technique: 'Web Shell', damage: 9, score: 420, health: 60, armor: 0.4, regenPerSecond: 2.1, regenDelay: 2, targetAsset: 'app' },
 };
 export const WAVE_NAMES = ['ARTEX RECONNAISSANCE', 'CONTAIN THE ATTACK CHAIN', 'SECURE THE FLOOR'];
 
@@ -42,6 +49,8 @@ export function wavePlan(wave, difficulty = 'normal') {
   if (!Object.hasOwn(DIFFICULTIES, difficulty)) throw new RangeError(`Unknown difficulty: ${difficulty}`);
   const plans = [
     ['sprayer', 'exploiter', 'scout', 'sprayer', 'exploiter', 'scout', 'sprayer', 'exploiter'],
+    ['exploiter', 'sprayer', 'shell', 'scout', 'exploiter', 'scout', 'exploiter', 'sprayer', 'scout', 'shell', 'exploiter', 'sprayer'],
+    ['exploiter', 'shell', 'sprayer', 'exploiter', 'sprayer', 'exploiter', 'scout', 'shell', 'sprayer', 'scout'],
   ];
   if (!plans[wave - 1]) return [];
   return plans[wave - 1].slice(0, DIFFICULTIES[difficulty].waveSizes[wave - 1]);
@@ -55,6 +64,8 @@ export function createMission(difficulty = 'normal') {
     shields: Object.fromEntries(SERVICES.map(({ id }) => [id, { strength: 0, time: 0 }])),
     cooldowns: { red: 0, blue: 0, green: 0 },
     spawnQueue: [], spawnTimer: 0, spawnedThisWave: 0, nextId: 1,
+    /** Seconds until the next wave while the floor is clear; 0 during a wave. */
+    nextWave: 0,
     stats: { shielded: 0, repaired: 0, damageTaken: 0, pulses: 0, blueCommands: 0, greenCommands: 0, ttps: [] },
     events: [],
   };
@@ -139,8 +150,13 @@ export function tickMission(mission, dt, alive) {
       mission.status = 'won';
       mission.score += Math.round(mission.integrity.core * 10);
       mission.events.push('FLOOR SECURED // CALDOVA STAYED ONLINE');
+    } else if (mission.nextWave === 0) {
+      // Breathing room: ten seconds on Easy, eight on Normal, six on Hard.
+      mission.nextWave = settings.intermission;
+      mission.events.push('SECTOR CLEAR // REPOSITION AND PREPARE');
     } else {
-      beginWave(mission);
+      mission.nextWave = Math.max(0, mission.nextWave - dt);
+      if (mission.nextWave === 0) beginWave(mission);
     }
   }
   return spawns;
@@ -231,6 +247,16 @@ export function suggestSupportTarget(mission, role, pressure = {}) {
       : damage + (damage > 60 ? 100 : 0) + (damage > 0 ? load * 0.2 : 0);
     return { id, score };
   }).sort((a, b) => b.score - a.score)[0].id;
+}
+
+/**
+ * Health a regenerating threat gets back this step, given the seconds since it
+ * was last hit. Zero for threats that do not regenerate.
+ */
+export function regenAmount(type, secondsSinceHit, dt) {
+  const threat = THREATS[type];
+  if (!threat?.regenPerSecond || secondsSinceHit <= threat.regenDelay) return 0;
+  return threat.regenPerSecond * dt;
 }
 
 /** Take the queued radio lines, oldest first. */
