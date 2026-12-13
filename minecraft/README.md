@@ -15,7 +15,7 @@ Not yet: waves 2 and 3, the Web Shell Anchor, the Onyx duel, agent teams, Swarm,
 
 ## Install and play
 
-1. In this `minecraft` folder run `npm ci` and `npm run build`, then double-click `dist/Glasshouse-Signal-War.mcaddon`. Minecraft opens and imports both packs.
+1. Get `Glasshouse-Signal-War.mcaddon`: download it from a [release](https://github.com/WardStarbird/Perception-SOC-Game/releases) newer than v0.4.0, or build it here with `npm ci` and `npm run build` (it lands in `dist/`). Double-click it; Minecraft opens and imports both packs.
 2. Create a new world: **Creative**, flat is easiest, cheats on. Under **Behavior Packs** activate *GLASSHOUSE: Signal War* (the resource pack comes with it).
 3. In the world you are given a **Playbook**. Use it (right-click) and choose **Build arena here**, then use it again and pick a difficulty.
 4. Switch to survival if you want the weapons to feel right: `/gamemode survival`.
@@ -41,6 +41,8 @@ To see script or pack errors, turn on **Settings > Creator > Enable Content Log 
 Threat health is rescaled for Minecraft weapons (20 / 30 / 16). Damage to services, shields, repairs and cooldowns keep the original values.
 
 ## Develop
+
+This folder is self-contained: its own `package.json`, tests and [workflow](../.github/workflows/minecraft.yml). The browser game's `npm test` and Pages deploy do not include it, and changes here do not redeploy the browser game. Run these from the `minecraft` folder after `npm ci`:
 
 ```powershell
 npm test
