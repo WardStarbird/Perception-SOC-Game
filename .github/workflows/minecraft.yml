@@ -1,0 +1,75 @@
+name: Test and package the Minecraft add-on
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'minecraft/**'
+      - '.github/workflows/minecraft.yml'
+  pull_request:
+    paths:
+      - 'minecraft/**'
+      - '.github/workflows/minecraft.yml'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: minecraft-${{ github.event.release.tag_name || github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: minecraft
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: minecraft/package-lock.json
+      - name: Restore dependencies
+        run: npm ci
+      - name: Test the rules and pack files
+        run: npm test
+      - name: Type-check against the scripting API
+        run: npm run check
+      - name: Package the add-on
+        run: npm run build
+
+  release:
+    if: github.event_name == 'release'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out the published version
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: minecraft/package-lock.json
+      - name: Restore dependencies
+        run: npm ci
+      - name: Package the add-on
+        run: npm run build
+      - name: Publish add-on and checksum
+        run: |
+          cd dist
+          sha256sum Glasshouse-Signal-War.mcaddon > Glasshouse-Signal-War.mcaddon.sha256
+          gh release upload "$RELEASE_TAG" Glasshouse-Signal-War.mcaddon Glasshouse-Signal-War.mcaddon.sha256 --clobber

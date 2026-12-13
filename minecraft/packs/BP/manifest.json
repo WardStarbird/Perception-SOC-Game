@@ -1,0 +1,58 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "GLASSHOUSE: Signal War",
+    "description": "Your AI. Their AI. Your call. Prototype: one wave, three role items.",
+    "uuid": "d7b43c84-697b-49ac-a101-1fd3cad88e8b",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      50
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "d7b0435b-8da0-4f60-8b80-ddc6cc452c9c",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "f3e75da4-cd64-4df2-abbb-cd43c2f60d58",
+      "version": [
+        0,
+        1,
+        0
+      ],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.4.0"
+    },
+    {
+      "module_name": "@minecraft/server-ui",
+      "version": "2.0.0"
+    },
+    {
+      "uuid": "3ce02d76-9db4-4b91-a0a9-e38ad251ea3d",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ]
+}

@@ -3,6 +3,9 @@ name: Test and publish Glasshouse
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'minecraft/**'
+      - '.github/workflows/minecraft.yml'
   workflow_dispatch:
 
 permissions:

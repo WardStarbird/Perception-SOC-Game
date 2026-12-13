@@ -1,0 +1,17 @@
+{
+  "name": "glasshouse-minecraft",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "GLASSHOUSE: Signal War as a Minecraft Bedrock add-on (prototype)",
+  "scripts": {
+    "test": "node --test",
+    "check": "tsc -p jsconfig.json",
+    "build": "node tools/build.mjs"
+  },
+  "devDependencies": {
+    "@minecraft/server": "2.4.0",
+    "@minecraft/server-ui": "2.0.0",
+    "typescript": "7.0.2"
+  }
+}
